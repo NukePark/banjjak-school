@@ -26,27 +26,27 @@ export const PART_NAMES: Record<Part, string> = {
 export interface ColorDef { id: string; name: string; value: string; cost: number }
 /** grad:xxx 는 그라데이션 (render.ts의 GRADIENTS) */
 export const COLORS: ColorDef[] = [
-  { id: 'pink', name: '분홍', value: '#ff9ccf', cost: 3 },
-  { id: 'hotpink', name: '진분홍', value: '#ff5c9e', cost: 3 },
-  { id: 'lavender', name: '연보라', value: '#c9a7ff', cost: 3 },
-  { id: 'purple', name: '보라', value: '#9b6cf0', cost: 3 },
-  { id: 'mint', name: '민트', value: '#4fd1b5', cost: 3 },
-  { id: 'sky', name: '하늘', value: '#7cc8ff', cost: 3 },
-  { id: 'blue', name: '파랑', value: '#5b7cff', cost: 3 },
-  { id: 'yellow', name: '노랑', value: '#ffd84d', cost: 3 },
-  { id: 'orange', name: '주황', value: '#ffa45c', cost: 3 },
-  { id: 'red', name: '빨강', value: '#ff6b7a', cost: 3 },
-  { id: 'green', name: '초록', value: '#72cf6a', cost: 3 },
-  { id: 'white', name: '하양', value: '#fbf8ff', cost: 3 },
-  { id: 'brown', name: '갈색', value: '#a8754a', cost: 3 },
-  { id: 'night', name: '밤하늘', value: '#3d3a72', cost: 4 },
-  { id: 'gold', name: '금빛', value: 'grad:gold', cost: 10 },
-  { id: 'silver', name: '은빛', value: 'grad:silver', cost: 10 },
-  { id: 'cotton', name: '솜사탕', value: 'grad:cotton', cost: 15 },
-  { id: 'sunset', name: '노을', value: 'grad:sunset', cost: 15 },
-  { id: 'ocean', name: '바다', value: 'grad:ocean', cost: 15 },
-  { id: 'rainbow', name: '무지개', value: 'grad:rainbow', cost: 20 },
-  { id: 'galaxy', name: '은하수', value: 'grad:galaxy', cost: 25 },
+  { id: 'pink', name: '분홍', value: '#ff9ccf', cost: 2 },
+  { id: 'hotpink', name: '진분홍', value: '#ff5c9e', cost: 2 },
+  { id: 'lavender', name: '연보라', value: '#c9a7ff', cost: 2 },
+  { id: 'purple', name: '보라', value: '#9b6cf0', cost: 2 },
+  { id: 'mint', name: '민트', value: '#4fd1b5', cost: 2 },
+  { id: 'sky', name: '하늘', value: '#7cc8ff', cost: 2 },
+  { id: 'blue', name: '파랑', value: '#5b7cff', cost: 2 },
+  { id: 'yellow', name: '노랑', value: '#ffd84d', cost: 2 },
+  { id: 'orange', name: '주황', value: '#ffa45c', cost: 2 },
+  { id: 'red', name: '빨강', value: '#ff6b7a', cost: 2 },
+  { id: 'green', name: '초록', value: '#72cf6a', cost: 2 },
+  { id: 'white', name: '하양', value: '#fbf8ff', cost: 2 },
+  { id: 'brown', name: '갈색', value: '#a8754a', cost: 2 },
+  { id: 'night', name: '밤하늘', value: '#3d3a72', cost: 2 },
+  { id: 'gold', name: '금빛', value: 'grad:gold', cost: 4 },
+  { id: 'silver', name: '은빛', value: 'grad:silver', cost: 4 },
+  { id: 'cotton', name: '솜사탕', value: 'grad:cotton', cost: 5 },
+  { id: 'sunset', name: '노을', value: 'grad:sunset', cost: 5 },
+  { id: 'ocean', name: '바다', value: 'grad:ocean', cost: 5 },
+  { id: 'rainbow', name: '무지개', value: 'grad:rainbow', cost: 6 },
+  { id: 'galaxy', name: '은하수', value: 'grad:galaxy', cost: 8 },
 ];
 export const colorItemId = (part: Part, color: string) => `col-${part}-${color}`;
 export function parseColorItem(id: string): { part: Part; color: ColorDef } | null {
@@ -68,8 +68,10 @@ export interface AccDef {
   draw?: string;
 }
 
+/** 장식 값: 표에 적은 값의 1/3 (최소 2). 2026-12-18 부모 요청으로 낮춤 */
+export const price = (base: number) => Math.max(2, Math.round(base / 3));
 const A = (slot: Slot, list: [string, string, number, string?][]): AccDef[] =>
-  list.map(([id, name, cost, pic]) => ({ id: `${slot}-${id}`, slot, name, cost, pic: pic ?? id }));
+  list.map(([id, name, cost, pic]) => ({ id: `${slot}-${id}`, slot, name, cost: price(cost), pic: pic ?? id }));
 
 const starPts = (R: number, r: number, cx = 0, cy = 0) => {
   const p: string[] = [];
@@ -83,7 +85,7 @@ const flower5 = (x: number, y: number, s: number, c: string) =>
   `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<ellipse rx="7" ry="11" transform="rotate(${a}) translate(0 -9)" fill="${c}"/>`).join('')}<circle r="6" fill="#ffd34d"/></g>`;
 
 /** 직접 그린 장식 */
-const DRAWN: AccDef[] = [
+const DRAWN_BASE: AccDef[] = [
   { id: 'head-tiara', slot: 'head', name: '보석 티아라', cost: 25, draw: `<path d="M-40 20L-34 -6L-18 10L0 -22L18 10L34 -6L40 20Z" fill="#e9e4ff" stroke="#b9a6e8" stroke-width="3" stroke-linejoin="round"/><circle cx="0" cy="-6" r="7" fill="#ff6fae"/><circle cx="-24" cy="8" r="4" fill="#7fd3ff"/><circle cx="24" cy="8" r="4" fill="#7fd3ff"/>` },
   { id: 'head-flowercrown', slot: 'head', name: '꽃 화관', cost: 18, draw: [[-40, 14, '#ff5c8a'], [-20, 4, '#ffb62e'], [0, 0, '#9b7ff0'], [20, 4, '#4fc0d8'], [40, 14, '#ff8fc7']].map(([x, y, c]) => flower5(x as number, y as number, 0.75, c as string)).join('') },
   { id: 'head-startiara', slot: 'head', name: '별 티아라', cost: 30, draw: `<path d="M-42 22Q0 2 42 22" stroke="#ffd23d" stroke-width="6" fill="none"/><polygon points="${starPts(20, 9, 0, -2)}" fill="#ffe27a" stroke="#f0a800" stroke-width="3" stroke-linejoin="round"/><polygon points="${starPts(9, 4, -28, 10)}" fill="#ff9fd0"/><polygon points="${starPts(9, 4, 28, 10)}" fill="#ff9fd0"/>` },
@@ -105,6 +107,8 @@ const DRAWN: AccDef[] = [
   { id: 'back-fairy', slot: 'back', name: '요정 날개', cost: 30, draw: `<ellipse cx="-30" cy="-10" rx="22" ry="44" transform="rotate(-30 -30 -10)" fill="#e2f5ff" fill-opacity=".85" stroke="#9fd8ff" stroke-width="3"/><ellipse cx="30" cy="-10" rx="22" ry="44" transform="rotate(30 30 -10)" fill="#e2f5ff" fill-opacity=".85" stroke="#9fd8ff" stroke-width="3"/><ellipse cx="-24" cy="30" rx="14" ry="26" transform="rotate(-50 -24 30)" fill="#ffe2f4" fill-opacity=".85" stroke="#ffb3d9" stroke-width="3"/><ellipse cx="24" cy="30" rx="14" ry="26" transform="rotate(50 24 30)" fill="#ffe2f4" fill-opacity=".85" stroke="#ffb3d9" stroke-width="3"/>` },
   { id: 'hand-starwand', slot: 'hand', name: '별 요술봉', cost: 8, draw: `<path d="M-14 40L14 -20" stroke="#c9a2ff" stroke-width="7" stroke-linecap="round"/><polygon points="${starPts(22, 9, 16, -28)}" fill="#ffd36b" stroke="#f0a800" stroke-width="3" stroke-linejoin="round"/>` },
 ];
+
+const DRAWN: AccDef[] = DRAWN_BASE.map((d) => ({ ...d, cost: price(d.cost) }));
 
 export const ACCESSORIES: AccDef[] = [
   ...A('head', [['crown', '왕관', 15], ['womanshat', '꽃 모자', 10], ['tophat', '마술 모자', 12], ['cap', '야구 모자', 8], ['gradcap', '졸업 모자', 20]]),
@@ -140,8 +144,8 @@ export const FOODS: FoodDef[] = [
   ['blueberry', '블루베리', 1], ['orange', '귤', 1], ['kiwi', '키위', 1], ['carrot', '당근', 1], ['watermelon', '수박', 2], ['melon', '멜론', 2],
   ['mango', '망고', 2], ['pineapple', '파인애플', 2], ['milk', '우유', 1], ['lollipop', '막대사탕', 1], ['candy', '사탕', 1], ['cookie', '쿠키', 2],
   ['doughnut', '도넛', 2], ['cupcake', '컵케이크', 2], ['icecream2', '아이스크림', 2], ['shavedice', '빙수', 2], ['chocolate', '초콜릿', 2], ['honey', '꿀', 2],
-  ['bubbletea', '버블티', 2], ['pancakes', '팬케이크', 3], ['waffle', '와플', 2], ['croissant', '크루아상', 2], ['riceball', '주먹밥', 2], ['sushi', '초밥', 3],
-  ['shortcake', '조각 케이크', 3], ['cake', '생일 케이크', 5],
+  ['bubbletea', '버블티', 2], ['pancakes', '팬케이크', 2], ['waffle', '와플', 2], ['croissant', '크루아상', 2], ['riceball', '주먹밥', 2], ['sushi', '초밥', 2],
+  ['shortcake', '조각 케이크', 2], ['cake', '생일 케이크', 3],
 ].map(([id, name, cost]) => ({ id: id as string, name: name as string, pic: id as string, cost: cost as number }));
 
 export const accById = (id: string) => ACCESSORIES.find((a) => a.id === id);

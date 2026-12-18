@@ -16,7 +16,7 @@ import { play } from '../ui/router';
 const SPOTS: [number, number][] = [[9, 76], [27, 44], [44, 74], [60, 40], [76, 70], [91, 34]];
 /** 장식 위치 */
 const DECO: [number, number, number][] = [[18, 14, 0], [38, 20, 1], [70, 12, 2], [52, 92, 3], [6, 30, 4], [86, 88, 5], [32, 92, 6]];
-export const TREASURE_BONUS = 5;
+export const TREASURE_BONUS = 10;
 
 function pathD(pts: [number, number][]) {
   // 1000×560 좌표로 부드러운 곡선

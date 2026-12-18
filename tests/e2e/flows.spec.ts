@@ -36,7 +36,7 @@ test('숫자 풍선 한 판: 다 맞히면 별 5+2개', async ({ page }) => {
     await page.waitForTimeout(1600);
   }
   await expect(page.getByText('별 7개 모았어!')).toBeVisible();
-  expect(await stars(page)).toBe(before + 7);
+  await expect.poll(() => stars(page)).toBe(before + 7);
   await page.getByRole('button', { name: '한 번 더!' }).click();
   await expect(page.locator('.dots i')).toHaveCount(5);
 });
@@ -110,7 +110,7 @@ test('옷장: 별로 아이템을 사서 입힌다', async ({ page }) => {
   await page.getByRole('button', { name: '물방울' }).click();
   await page.getByRole('button', { name: '응!' }).click();
   await expect(page.getByRole('button', { name: '물방울' })).toHaveClass(/worn/);
-  expect(await stars(page)).toBe(0);
+  expect(await stars(page)).toBe(3);
   // 같은 자리(반짝이)는 하나만: 다른 걸 끼우면 물방울은 빠진다 → 이미 산 '없음'으로 바꿔 보기
   await page.getByRole('button', { name: '없음' }).click();
   await expect(page.getByRole('button', { name: '물방울' })).not.toHaveClass(/worn/);
@@ -126,7 +126,7 @@ test('기록이 다시 켜도 남아 있다 (IndexedDB)', async ({ page }) => {
   await page.getByRole('button', { name: '응!' }).click();
   await page.reload();
   await expect(page.locator('header h1')).toHaveText('하늘의 반짝 학교');
-  expect(await stars(page)).toBe(0);
+  expect(await stars(page)).toBe(3);
 });
 
 async function openSettings(page: Page) {

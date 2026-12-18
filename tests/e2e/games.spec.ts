@@ -122,7 +122,7 @@ test('모험 지도: 1단계 지도를 보물 상자까지 끝내면 별을 받�
   }
   await expect(page.getByText('보물을 찾았어!')).toBeVisible();
   const stars = Number(await page.locator('.starpill span').textContent());
-  expect(stars).toBeGreaterThan(5 + 5);
+  expect(stars).toBeGreaterThan(5 + 10);
   await page.getByRole('button', { name: /새 지도로/ }).click();
   await expect(page.locator('.node.done')).toHaveCount(0);
   const games2 = await page.locator('.node').evaluateAll((els) => els.map((e) => e.getAttribute('data-game')));
