@@ -57,7 +57,7 @@ export function EngPlay({ act }: { act: string }) {
           body: (
             <>
               <div class="bigl">{a.L} {a.L.toLowerCase()}</div>
-              <Pic id={a.pic} size="lg" alt={a.word} />
+              <Pic photo id={a.pic} size="lg" alt={a.word} />
               <div class="word">{a.word}</div>
               <div class="sub">{a.ko}</div>
             </>
@@ -86,9 +86,13 @@ export function EngPlay({ act }: { act: string }) {
     return (
       <Round playKey={playKey} qs={qs} back={back} again={again} itemKey={(q) => `enword:${q.word}`}
         render={(q, done) => {
-          const ch = [q, ...sample(ENGLISH_WORDS.filter((x) => x !== q), 3)];
+          // 같은 종류 둘(예: 과일끼리) + 다른 종류 하나 → 너무 쉽지 않게
+          const same = sample(ENGLISH_WORDS.filter((x) => x !== q && x.cat === q.cat), 2);
+          const other = sample(ENGLISH_WORDS.filter((x) => x.cat !== q.cat), 1);
+          const ch = shuffle([q, ...same, ...other]);
           return <ChoiceQ prompt="무슨 그림일까?" speak={() => say(en(q.word))}
-            choices={shuffle(ch).map((x) => ({ v: x.word, label: <Pic id={x.pic} size="md" alt="" />, cls: 'pc' }))} answer={q.word} done={done} />;
+            reveal={() => say(en(q.word))}
+            choices={ch.map((x) => ({ v: x.word, label: <Pic photo id={x.pic} size="md" alt="" />, cls: 'pc' }))} answer={q.word} done={done} />;
         }}
       />
     );
@@ -99,7 +103,7 @@ export function EngPlay({ act }: { act: string }) {
     return (
       <Round playKey={playKey} qs={qs} back={back} again={again} itemKey={(q) => `enword:${q.word}`}
         render={(q, done) => (
-          <SpeakQ show={<><Pic id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div></>}
+          <SpeakQ show={<><Pic photo id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div><div class="sub">{q.ko}</div></>}
             lang="en-US" ok={(a) => soundsLike(a, [q.word, q.word.replace(/s$/, '')], micTolerance())} hear={() => say(en(q.word))} done={done} />
         )}
       />

@@ -1,6 +1,6 @@
 // 놀이 공통 틀: 한 판(Round), 고르기(ChoiceQ), 말하기(SpeakQ), 쓰기(WriteQ), 카드 넘기기(Cards)
 import type { ComponentChildren, VNode } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { say, sfx, tts, hush, type Part } from '../core/audio';
 import { addStars, recordAnswer, recordPlay, state, childName } from '../core/store';
 import { callName } from '../core/korean';
@@ -23,6 +23,43 @@ export function praise() {
 
 /* ---------------- 한 판 ---------------- */
 
+/** 한 판을 마쳤을 때 보상·기록·축하 (한 판짜리 놀이와 기억 카드 같은 놀이가 같이 쓴다) */
+export function celebrate(playKey: string, gotStars: number, onFinish?: () => void) {
+  const total = gotStars + 2;
+  addStars(2);
+  recordPlay(playKey);
+  onFinish?.();
+  sfx.win();
+  confetti();
+  const parts: Part[] = [LINES.wow];
+  if (state.value.profile.name) parts.push(tts(callName(childName()) + ','));
+  parts.push(total <= STARS_RANGE ? starsCollected(total) : LINES.greatJob);
+  say(...parts);
+}
+
+/** 끝 화면. toMap이 있으면 모험 지도로 돌아가는 버튼 하나만 */
+export function FinishScreen({ stars, back, again, toMap }: { stars: number; back: () => void; again: () => void; toMap?: () => void }) {
+  return (
+    <div class="stage">
+      <div class="endbox">
+        <div class="bigstar"><StarIcon size={150} /></div>
+        <h2>별 {stars}개 모았어!</h2>
+        <div class="sub">{callName(childName())}, 정말 잘했어</div>
+        <div class="row">
+          {toMap ? (
+            <button class="btn go big-btn" onClick={toMap}>🗺️ 다음 칸으로!</button>
+          ) : (
+            <>
+              <button class="btn soft" onClick={back}>다른 놀이</button>
+              <button class="btn go" onClick={again}>한 번 더!</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface RoundProps<Q> {
   playKey: string;
   qs: Q[];
@@ -32,43 +69,21 @@ export interface RoundProps<Q> {
   back: () => void;
   again: () => void;
   onFinish?: () => void;
+  /** 모험 지도에서 왔으면 끝난 뒤 지도로 */
+  toMap?: () => void;
 }
 
-export function Round<Q>({ playKey, qs, render, itemKey, back, again, onFinish }: RoundProps<Q>) {
+export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFinish, toMap }: RoundProps<Q>) {
+  // 문제 목록은 시작할 때 한 번만 정한다 (화면이 다시 그려져도 바뀌지 않게)
+  const [qs] = useState(qsIn);
   const [i, setI] = useState(0);
   const [got, setGot] = useState(0);
   const used = useRef(-1);
   const finished = i >= qs.length;
 
   useEffect(() => {
-    if (!finished) return;
-    const total = got + 2;
-    addStars(2);
-    recordPlay(playKey);
-    onFinish?.();
-    sfx.win();
-    confetti();
-    const parts: Part[] = [LINES.wow];
-    if (state.value.profile.name) parts.push(tts(callName(childName()) + ','));
-    parts.push(total <= STARS_RANGE ? starsCollected(total) : LINES.greatJob);
-    say(...parts);
+    if (finished) celebrate(playKey, got, onFinish);
   }, [finished]);
-
-  if (finished) {
-    return (
-      <div class="stage">
-        <div class="endbox">
-          <div class="bigstar"><StarIcon size={150} /></div>
-          <h2>별 {got + 2}개 모았어!</h2>
-          <div class="sub">{callName(childName())}, 정말 잘했어</div>
-          <div class="row">
-            <button class="btn soft" onClick={back}>다른 놀이</button>
-            <button class="btn go" onClick={again}>한 번 더!</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   const done: Done = (ok, first = ok) => {
     if (used.current === i) return;
@@ -80,6 +95,10 @@ export function Round<Q>({ playKey, qs, render, itemKey, back, again, onFinish }
     }
     setTimeout(() => setI((x) => x + 1), ok ? 1500 : 1000);
   };
+  // 한 문제 화면은 한 번만 만든다 (별 수가 바뀌어 다시 그려져도 보기가 섞이지 않게)
+  const node = useMemo(() => (finished ? null : render(qs[i], done)), [i]);
+
+  if (finished) return <FinishScreen stars={got + 2} back={back} again={again} toMap={toMap} />;
 
   return (
     <>
@@ -89,14 +108,50 @@ export function Round<Q>({ playKey, qs, render, itemKey, back, again, onFinish }
           {qs.map((_, k) => <i key={k} class={k < i ? 'd' : k === i ? 'c' : ''} />)}
         </div>
       </div>
-      <div class="stage" key={i}>
-        {render(qs[i], done)}
+      <div class="stage" key={i} data-q={i}>
+        {node}
       </div>
     </>
   );
 }
 
 /* ---------------- 고르기 ---------------- */
+
+/**
+ * 고르기 판정 (화면 모양과 따로): 맞히면 칭찬, 틀리면 "다시 해 볼까?", 두 번 틀리면 정답을 보여 주고 넘어간다.
+ * marks[k] = 'right' | 'wrong' | 'hint'
+ */
+export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?: () => void; reveal?: () => void; onRight?: (k: number) => void }) {
+  const { values, answer, done, speak, reveal, onRight } = opts;
+  const [marks, setMarks] = useState<Record<number, string>>({});
+  const tries = useRef(0);
+  const locked = useRef(false);
+  useEffect(() => { speak?.(); }, []);
+  const pickAt = (k: number) => {
+    if (locked.current) return;
+    if (values[k] === answer) {
+      locked.current = true;
+      setMarks({ [k]: 'right' });
+      sfx.ok();
+      onRight?.(k);
+      praise();
+      done(true, tries.current === 0);
+      return;
+    }
+    tries.current++;
+    setMarks((m) => ({ ...m, [k]: 'wrong' }));
+    sfx.soft();
+    setTimeout(() => setMarks((m) => ({ ...m, [k]: m[k] === 'wrong' ? '' : m[k] })), 450);
+    if (tries.current >= 2) {
+      locked.current = true;
+      const ak = values.findIndex((x) => x === answer);
+      setMarks((m) => ({ ...m, [ak]: 'hint' }));
+      (reveal ?? speak)?.();
+      setTimeout(() => done(false), 2400);
+    } else say(LINES.tryAgain);
+  };
+  return { marks, pickAt };
+}
 
 export interface Choice<V> { v: V; label: ComponentChildren; cls?: string }
 export interface ChoiceQProps<V> {
@@ -112,36 +167,7 @@ export interface ChoiceQProps<V> {
 }
 
 export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, done }: ChoiceQProps<V>) {
-  const [marks, setMarks] = useState<Record<number, string>>({});
-  const tries = useRef(0);
-  const locked = useRef(false);
-  useEffect(() => { speak?.(); }, []);
-
-  const onPick = (k: number) => {
-    if (locked.current) return;
-    const c = choices[k];
-    if (c.v === answer) {
-      locked.current = true;
-      setMarks({ [k]: 'right' });
-      sfx.ok();
-      praise();
-      done(true, tries.current === 0);
-      return;
-    }
-    tries.current++;
-    setMarks((m) => ({ ...m, [k]: 'wrong' }));
-    sfx.soft();
-    setTimeout(() => setMarks((m) => ({ ...m, [k]: m[k] === 'wrong' ? '' : m[k] })), 450);
-    if (tries.current >= 2) {
-      // 두 번 틀리면 정답을 보여 주고 넘어간다
-      locked.current = true;
-      const ak = choices.findIndex((x) => x.v === answer);
-      setMarks((m) => ({ ...m, [ak]: 'hint' }));
-      (reveal ?? speak)?.();
-      setTimeout(() => done(false), 2400);
-    } else say(LINES.tryAgain);
-  };
-
+  const { marks, pickAt } = useChoice({ values: choices.map((c) => c.v), answer, done, speak, reveal });
   return (
     <>
       <div class="qtext">
@@ -156,13 +182,23 @@ export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', r
             class={`ch ${c.cls ?? ''} ${marks[k] ?? ''}`}
             style={{ '--d': `${(k * 0.35).toFixed(2)}s` }}
             data-answer={c.v === answer ? '1' : undefined}
-            onClick={() => onPick(k)}
+            onClick={() => pickAt(k)}
           >
             {c.label}
           </button>
         ))}
       </div>
     </>
+  );
+}
+
+/** 문제 글 + 다시 듣기 버튼 */
+export function Prompt({ children, speak }: { children: ComponentChildren; speak?: () => void }) {
+  return (
+    <div class="qtext">
+      {children}
+      {speak && <SpeakerButton onClick={speak} />}
+    </div>
   );
 }
 
@@ -375,9 +411,10 @@ export interface CardsProps<T> {
   playKey: string;
   back: () => void;
   onFinish?: () => void;
+  toMap?: () => void;
 }
 
-export function Cards<T>({ list, card, chips, playKey, back, onFinish }: CardsProps<T>) {
+export function Cards<T>({ list, card, chips, playKey, back, onFinish, toMap }: CardsProps<T>) {
   const [i, setI] = useState(0);
   const seenEnd = useRef(false);
   const c = card(list[i]);
@@ -398,7 +435,7 @@ export function Cards<T>({ list, card, chips, playKey, back, onFinish }: CardsPr
       confetti();
       say(LINES.allSeen);
     }
-    back();
+    (toMap ?? back)();
   };
   return (
     <>

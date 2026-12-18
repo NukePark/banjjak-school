@@ -11,7 +11,7 @@ export function Home() {
   const s = state.value;
   const ch = s.own.includes(s.cur) ? s.cur : 'mermaid';
   const c = charById(ch);
-  const outfit = s.eq[ch] ?? { acc: [], col: {} };
+  const outfit = s.eq[ch];
   const tapChar = () => {
     const line = pick([LINES.hello, LINES.letsStudy, LINES.starsForClothes]);
     if (line === LINES.hello && s.profile.name) say(tts(callName(childName()) + ','), line);
@@ -19,7 +19,7 @@ export function Home() {
   };
   return (
     <div class="hero">
-      <button class={`scene ${c.world}`} onClick={tapChar} aria-label={`${c.name}에게 말 걸기`}>
+      <button class={`scene world-${c.world}`} onClick={tapChar} aria-label={`${c.name}에게 말 걸기`}>
         <div class="hello">{callName(childName())}, 오늘은 뭐 할까?</div>
         <CharacterView ch={ch} outfit={outfit} />
       </button>

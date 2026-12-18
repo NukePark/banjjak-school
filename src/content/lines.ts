@@ -57,6 +57,39 @@ export const LINES = {
   meetFriend: '이 친구를 만날까?',
   letsPlay: '같이 놀자!',
   wearIt: '짠! 예쁘다!',
+  giveFood: '이거 줄까?',
+  yummy: '냠냠, 맛있다! 고마워!',
+  favorite: '우와, 내가 제일 좋아하는 거야!',
+  onlyOne: '이건 하나만 고를 수 있어!',
+
+  // 모험 지도
+  letsAdventure: '모험을 떠나 볼까?',
+  nextStop: '다음 칸으로 가 보자!',
+  treasureFound: '보물 상자를 찾았어! 자물쇠를 열어 볼까?',
+  treasureOpen: '우와! 보물을 찾았어!',
+  newMap: '새 지도가 생겼어!',
+  toMap: '지도로 돌아가자!',
+
+  // 숫자 놀이
+  catchFish: '물고기를 낚아 봐!',
+  openShell: '조개를 열어 봐!',
+  howManyPearls: '진주가 몇 개일까?',
+  lookClosely: '잘 봐! 몇 개일까?',
+  howMany: '몇 개일까? 하나씩 세어 봐!',
+  missingNumber: '빈 칸에 들어갈 수를 찾아 봐!',
+  orderSmallFirst: '작은 수부터 차례로 눌러 봐!',
+  crocBig: '악어는 큰 수를 먹고 싶어! 더 큰 수는 어디 있을까?',
+  crocSmall: '이번엔 작은 수를 먹고 싶대! 더 작은 수는 어디 있을까?',
+  yum: '냠냠!',
+  makeIt: '만들어 봐!',
+  moreNeeded: '조금 더 담아 볼까?',
+  tooMany: '너무 많아! 몇 개 꺼내 볼까?',
+  tenMade: '짠! 하나가 열 개 모여서 십이 됐어!',
+  hundredMade: '짠! 십이 열 개 모여서 백이 됐어!',
+  memoryStart: '같은 수끼리 짝을 맞춰 봐!',
+  lockQ: '자물쇠 번호를 맞춰 볼까?',
+  lockOpen: '찰칵! 열렸다!',
+  lockAgain: '번호를 다시 맞춰 볼까?',
 } as const;
 
 /** 맞혔을 때 칭찬 (하나를 골라 말함) */
@@ -65,6 +98,10 @@ export const PRAISE = ['최고야!', '잘했어!', '우와, 멋져!', '딩동댕
 /** "별을 일곱 개 모았어!" (1~30) */
 export const starsCollected = (n: number) => `별을 ${native(n)} 개 모았어!`;
 export const STARS_RANGE = 30;
+
+/** 과일 바구니: "과일 일곱 개 담아 봐!" (1~20) */
+export const fruitPrompt = (n: number) => `과일 ${native(n)} 개 담아 봐!`;
+export const FRUIT_RANGE = 20;
 
 /** 캐릭터 인사 */
 export const greeting = (who: string) => `안녕! 나는 ${who}. 같이 놀자!`;

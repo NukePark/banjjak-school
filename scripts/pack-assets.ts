@@ -39,4 +39,23 @@ const dir = path.join(root, 'assets/img/words');
 for (const f of fs.readdirSync(dir).sort()) if (f.endsWith('.svg')) words[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), 'utf8').trim();
 fs.writeFileSync(path.join(out, 'words.json'), JSON.stringify(words));
 
-console.log(`묶음 완료: 음성 ${groups.size}묶음 ${(total / 1048576).toFixed(1)}MB, 그림 ${Object.keys(words).length}장`);
+// 실물 사진: assets/img/photos/*.jpg → public/packs/photos.bin + photos.json(위치표)
+const photoDir = path.join(root, 'assets/img/photos');
+let photoCount = 0;
+if (fs.existsSync(photoDir)) {
+  const bufs: Buffer[] = [];
+  const index: Record<string, [number, number]> = {};
+  let off = 0;
+  for (const f of fs.readdirSync(photoDir).sort()) {
+    if (!/\.jpe?g$/.test(f)) continue;
+    const b = fs.readFileSync(path.join(photoDir, f));
+    index[f.replace(/\.jpe?g$/, '')] = [off, b.length];
+    bufs.push(b);
+    off += b.length;
+    photoCount++;
+  }
+  fs.writeFileSync(path.join(out, 'photos.bin'), Buffer.concat(bufs));
+  fs.writeFileSync(path.join(out, 'photos.json'), JSON.stringify(index));
+}
+
+console.log(`묶음 완료: 음성 ${groups.size}묶음 ${(total / 1048576).toFixed(1)}MB, 그림 ${Object.keys(words).length}장, 사진 ${photoCount}장`);

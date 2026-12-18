@@ -3,7 +3,7 @@
 // 아이 이름이 들어간 말은 여기 넣지 않는다(기기 목소리로 읽음).
 import type { Lang } from '../core/hash';
 import { sino, native } from '../core/korean';
-import { LINES, PRAISE, starsCollected, STARS_RANGE } from './lines';
+import { LINES, PRAISE, starsCollected, STARS_RANGE, fruitPrompt, FRUIT_RANGE } from './lines';
 import { CONSONANTS, VOWELS, FIRST_SOUNDS, KOREAN_WORDS, syllable } from './hangul';
 import { ALPHABET, ENGLISH_WORDS } from './english';
 import { CHARACTERS, charGreeting } from '../characters';
@@ -24,6 +24,7 @@ export function speechCatalog(): CatalogEntry[] {
   Object.values(LINES).forEach((t) => add('lines', t));
   PRAISE.forEach((t) => add('lines', t));
   for (let n = 1; n <= STARS_RANGE; n++) add('lines', starsCollected(n));
+  for (let n = 1; n <= FRUIT_RANGE; n++) add('lines', fruitPrompt(n));
   CHARACTERS.forEach((c) => add('lines', charGreeting(c)));
   for (let n = 0; n <= 999; n++) add('num', sino(n));
   for (let n = 1; n <= 99; n++) add('num', native(n));

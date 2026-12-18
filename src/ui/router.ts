@@ -6,7 +6,7 @@ export type World = 'num' | 'kor' | 'eng';
 export type Route =
   | { name: 'home' }
   | { name: 'world'; world: World }
-  | { name: 'play'; world: World; act: string; lv?: number; nonce: number }
+  | { name: 'play'; world: World; act: string; lv?: number; node?: number; nonce: number }
   | { name: 'closet' };
 
 export const route = signal<Route>({ name: 'home' });
@@ -19,8 +19,9 @@ export function go(r: Route) {
 }
 export const goHome = () => go({ name: 'home' });
 export const goWorld = (world: World) => go({ name: 'world', world });
-export const play = (world: World, act: string, lv?: number) =>
-  go({ name: 'play', world, act, lv, nonce: Date.now() });
+/** 놀이 시작. node = 모험 지도의 몇 번째 칸에서 왔는지 */
+export const play = (world: World, act: string, lv?: number, node?: number) =>
+  go({ name: 'play', world, act, lv, node, nonce: Date.now() });
 
 /* ---------- 대화창 (한 번에 하나) ---------- */
 import type { VNode } from 'preact';

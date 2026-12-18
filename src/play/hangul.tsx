@@ -54,7 +54,7 @@ const jamoCard = (j: Jamo) => ({
     <>
       <div class="bigl">{j.ch}</div>
       <div class="read">{j.name}</div>
-      <Pic id={j.pic} size="lg" alt={j.word} />
+      <Pic photo id={j.pic} size="lg" alt={j.word} />
       <div class="word"><span class="hl">{j.word[0]}</span>{j.word.slice(1)}</div>
     </>
   ),
@@ -104,7 +104,7 @@ export function KorPlay({ act }: { act: string }) {
           return (
             <ChoiceQ
               prompt="무슨 자음으로 시작할까?"
-              visual={<><Pic id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div></>}
+              visual={<><Pic photo id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div></>}
               speak={() => say(q.word, LINES.firstSoundQ)}
               reveal={() => say(q.word, LINES.firstSoundIs, CONSONANTS[q.cons].name)}
               choices={shuffle(ch).map((i) => ({ v: i, label: CONSONANTS[i].ch, cls: 'lt' }))}
@@ -122,7 +122,7 @@ export function KorPlay({ act }: { act: string }) {
     return (
       <Round playKey={playKey} qs={qs} back={back} again={again} itemKey={(q) => `koword:${q.word}`}
         render={(q, done) => (
-          <SpeakQ show={<><Pic id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div></>}
+          <SpeakQ show={<><Pic photo id={q.pic} size="lg" alt={q.word} /><div class="word">{q.word}</div></>}
             lang="ko-KR" ok={(a) => soundsLike(a, [q.word], micTolerance())} hear={() => say(q.word)} done={done} />
         )}
       />

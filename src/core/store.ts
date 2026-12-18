@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import { get, set } from 'idb-keyval';
 import type { CharId, Outfit } from '../characters';
+import { LEGACY } from '../characters/items';
 
 export interface Settings {
   /** 말 빠르기 0.6~1.2 */
@@ -33,11 +34,30 @@ export interface State {
   /** 가진 캐릭터·아이템 id */
   own: string[];
   cur: CharId;
+  /** 친구마다 입은 것 */
   eq: Record<string, Outfit>;
+  /** 친구마다 마음(간식을 주면 올라감) */
+  hearts: Record<string, number>;
   /** 문제 단위 기록: 'num:36', 'cons:ㄱ', 'en:A' → 맞힘/틀림 (맞춤 출제·부모 화면용) */
   stats: Record<string, { ok: number; miss: number; last: number }>;
   /** 날짜별 기록 */
   days: Record<string, { plays: number; stars: number }>;
+  /** 모험 지도 (키: 'num-3' = 숫자 나라 3단계) */
+  maps: Record<string, AdventureMap>;
+}
+
+export interface AdventureMap {
+  /** 칸마다 놀이 id. 마지막 칸은 보물 상자(자물쇠) */
+  nodes: string[];
+  /** 칸마다 문제 수 */
+  counts: number[];
+  /** 끝낸 칸 수 */
+  cleared: number;
+  theme: string;
+  /** 이 단계에서 몇 번째 지도인지 (0부터) */
+  made: number;
+  /** 보물 상자 보상을 받았는가 */
+  rewarded: boolean;
 }
 
 const KEY = 'banjjak-state';
@@ -55,9 +75,11 @@ export function defaults(): State {
     done: {},
     own: ['mermaid'],
     cur: 'mermaid',
-    eq: { mermaid: { acc: [], col: {} }, unicorn: { acc: [], col: {} }, fairy: { acc: [], col: {} } },
+    eq: {},
+    hearts: {},
     stats: {},
     days: {},
+    maps: {},
   };
 }
 
@@ -66,31 +88,58 @@ export function normalizeState(raw: unknown): State {
   const d = defaults();
   if (!raw || typeof raw !== 'object') return d;
   const o = raw as Partial<State>;
+  const own = (Array.isArray(o.own) && o.own.length ? o.own : d.own).map((id) => LEGACY[id] ?? id);
   return {
     ...d,
     ...o,
     v: 2,
     profile: { ...d.profile, ...(o.profile ?? {}) },
     settings: { ...d.settings, ...(o.settings ?? {}) },
-    eq: { ...d.eq, ...(o.eq ?? {}) },
+    eq: migrateEq(o.eq),
+    hearts: { ...(o.hearts ?? {}) },
     done: { ...(o.done ?? {}) },
-    own: Array.isArray(o.own) && o.own.length ? o.own : d.own,
+    own: [...new Set(own)],
     stats: { ...(o.stats ?? {}) },
     days: { ...(o.days ?? {}) },
+    maps: { ...(o.maps ?? {}) },
   };
+}
+
+/** v1 옷장 형식({acc:[], col:{'--tail': 'm-t1'}})을 새 형식({slots, col})으로 */
+function migrateEq(eq: unknown): Record<string, Outfit> {
+  const out: Record<string, Outfit> = {};
+  if (!eq || typeof eq !== 'object') return out;
+  for (const [ch, v] of Object.entries(eq as Record<string, Record<string, unknown>>)) {
+    if (v && 'slots' in v) { out[ch] = { slots: { ...(v.slots as object) }, col: { ...(v.col as object) } }; continue; }
+    const o: Outfit = { slots: {}, col: {} };
+    for (const old of (v?.acc as string[] | undefined) ?? []) {
+      const id = LEGACY[old];
+      if (id) o.slots[id.split('-')[0] as keyof Outfit['slots']] = id;
+    }
+    for (const old of Object.values((v?.col as Record<string, string> | undefined) ?? {})) {
+      const m = /^col-([a-z]+)-([a-z]+)$/.exec(LEGACY[old] ?? '');
+      if (m) (o.col as Record<string, string>)[m[1]] = m[2];
+    }
+    out[ch] = o;
+  }
+  return out;
 }
 
 export const state = signal<State>(defaults());
 /** 별 알약이 통통 튀는 효과용 */
 export const starBump = signal(0);
 
-let timer: ReturnType<typeof setTimeout> | undefined;
+// 바뀔 때마다 곧바로 저장한다 (앱을 바로 닫아도 남게). 같은 순간의 여러 변경은 한 번에.
+let queued = false;
 function persistSoon() {
-  clearTimeout(timer);
-  timer = setTimeout(flush, 250);
+  if (queued) return;
+  queued = true;
+  queueMicrotask(() => {
+    queued = false;
+    flush();
+  });
 }
 export async function flush() {
-  clearTimeout(timer);
   try {
     await set(KEY, state.value);
   } catch (e) {

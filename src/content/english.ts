@@ -30,12 +30,45 @@ export const ALPHABET: Letter[] = [
   { L: 'Z', word: 'zebra', pic: 'zebra', ko: '얼룩말' },
 ];
 
-export interface EnWord { word: string; pic: string }
+export type EnCategory = 'fruit' | 'animal' | 'sea' | 'food' | 'thing';
+export interface EnWord { word: string; pic: string; ko: string; cat: EnCategory }
+
+const W = (cat: EnCategory, list: [string, string, string][]): EnWord[] => list.map(([word, pic, ko]) => ({ word, pic, ko, cat }));
+
+/** 영어 낱말 (그림 찾기·보고 말하기). 아이가 좋아하는 과일·동물 위주. 새 낱말은 여기 한 줄 + 그림 + npm run assets:audio */
 export const ENGLISH_WORDS: EnWord[] = [
-  { word: 'apple', pic: 'apple' }, { word: 'banana', pic: 'banana' }, { word: 'grapes', pic: 'grapes' },
-  { word: 'orange', pic: 'orange' }, { word: 'strawberry', pic: 'strawberry' }, { word: 'watermelon', pic: 'watermelon' },
-  { word: 'cat', pic: 'cat' }, { word: 'dog', pic: 'dog' }, { word: 'fish', pic: 'fish' },
-  { word: 'lion', pic: 'lion' }, { word: 'pig', pic: 'pig' }, { word: 'rabbit', pic: 'rabbit' },
-  { word: 'bear', pic: 'bear' }, { word: 'duck', pic: 'duck' }, { word: 'elephant', pic: 'elephant' },
-  { word: 'monkey', pic: 'monkey' }, { word: 'cow', pic: 'cow' }, { word: 'horse', pic: 'horse' },
+  ...W('fruit', [
+    ['apple', 'apple', '사과'], ['banana', 'banana', '바나나'], ['grapes', 'grapes', '포도'], ['orange', 'orange', '오렌지'],
+    ['strawberry', 'strawberry', '딸기'], ['watermelon', 'watermelon', '수박'], ['kiwi', 'kiwi', '키위'], ['peach', 'peach', '복숭아'],
+    ['pear', 'pear', '배'], ['cherry', 'cherry', '체리'], ['lemon', 'lemon', '레몬'], ['pineapple', 'pineapple', '파인애플'],
+    ['melon', 'melon', '멜론'], ['mango', 'mango', '망고'], ['blueberry', 'blueberry', '블루베리'], ['coconut', 'coconut', '코코넛'],
+    ['tomato', 'tomato', '토마토'],
+  ]),
+  ...W('animal', [
+    ['cat', 'cat', '고양이'], ['dog', 'dog', '강아지'], ['lion', 'lion', '사자'], ['pig', 'pig', '돼지'],
+    ['rabbit', 'rabbit', '토끼'], ['bear', 'bear', '곰'], ['duck', 'duck', '오리'], ['elephant', 'elephant', '코끼리'],
+    ['monkey', 'monkey', '원숭이'], ['cow', 'cow', '소'], ['horse', 'horse', '말'], ['tiger', 'tiger', '호랑이'],
+    ['zebra', 'zebra', '얼룩말'], ['giraffe', 'giraffe', '기린'], ['panda', 'panda', '판다'], ['koala', 'koala', '코알라'],
+    ['sheep', 'sheep', '양'], ['mouse', 'mouse', '쥐'], ['fox', 'fox', '여우'], ['frog', 'frog', '개구리'],
+    ['owl', 'owl', '부엉이'], ['penguin', 'penguin', '펭귄'], ['chick', 'chick', '병아리'], ['snake', 'snake', '뱀'],
+    ['kangaroo', 'kangaroo', '캥거루'], ['deer', 'deer', '사슴'], ['hedgehog', 'hedgehog', '고슴도치'], ['flamingo', 'flamingo', '홍학'],
+    ['parrot', 'parrot', '앵무새'], ['snail', 'snail', '달팽이'], ['bee', 'bee', '벌'], ['ant', 'ant', '개미'],
+    ['butterfly', 'butterfly', '나비'], ['ladybug', 'ladybug', '무당벌레'], ['hippo', 'hippo', '하마'],
+  ]),
+  ...W('sea', [
+    ['fish', 'fish', '물고기'], ['whale', 'whale', '고래'], ['dolphin', 'dolphin', '돌고래'], ['octopus', 'octopus', '문어'],
+    ['crab', 'crab', '게'], ['turtle', 'turtle', '거북'], ['shark', 'shark', '상어'], ['seal', 'seal', '물범'],
+    ['jellyfish', 'jellyfish', '해파리'],
+  ]),
+  ...W('food', [
+    ['cake', 'cake', '케이크'], ['cookie', 'cookie', '쿠키'], ['milk', 'milk', '우유'], ['egg', 'egg', '달걀'],
+    ['bread', 'bread', '빵'], ['pizza', 'pizza', '피자'], ['ice cream', 'icecream', '아이스크림'], ['candy', 'candy', '사탕'],
+    ['juice', 'juice', '주스'], ['cupcake', 'cupcake', '컵케이크'], ['doughnut', 'doughnut', '도넛'], ['cheese', 'cheese', '치즈'],
+  ]),
+  ...W('thing', [
+    ['car', 'car', '자동차'], ['bus', 'bus', '버스'], ['train', 'train', '기차'], ['ball', 'ball', '공'],
+    ['moon', 'moon', '달'], ['sun', 'sun', '해'], ['star', 'star', '별'], ['flower', 'flower', '꽃'],
+    ['tree', 'tree', '나무'], ['house', 'house', '집'], ['umbrella', 'umbrella', '우산'], ['balloon', 'balloon', '풍선'],
+    ['rainbow', 'rainbow', '무지개'], ['kite', 'kite', '연'],
+  ]),
 ];

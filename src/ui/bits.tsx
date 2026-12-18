@@ -7,6 +7,8 @@ const base = import.meta.env.BASE_URL;
 
 /** 낱말 그림 묶음(public/packs/words.json)을 읽어 그림마다 주소를 만들어 둔다 */
 const picUrls = signal<Record<string, string>>({});
+/** 실물 사진 묶음(public/packs/photos.bin): 낱말 배우기에서 그림 대신 */
+const photoUrls = signal<Record<string, string>>({});
 export async function loadPictures() {
   try {
     const r = await fetch(`${base}packs/words.json`);
@@ -17,10 +19,31 @@ export async function loadPictures() {
   } catch (e) {
     console.warn('그림 묶음을 못 읽음', e);
   }
+  loadPhotos();
+}
+async function loadPhotos() {
+  try {
+    const [ix, bin] = await Promise.all([
+      fetch(`${base}packs/photos.json`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${base}packs/photos.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)),
+    ]);
+    if (!ix || !bin) return;
+    const urls: Record<string, string> = {};
+    for (const [id, [off, len]] of Object.entries(ix as Record<string, [number, number]>))
+      urls[id] = URL.createObjectURL(new Blob([new Uint8Array(bin, off, len)], { type: 'image/jpeg' }));
+    photoUrls.value = urls;
+  } catch {
+    /* 사진이 없으면 그림으로 */
+  }
 }
 
+/** 그림 주소 (캐릭터 SVG 안에 넣을 때) */
+export const picUrl = (id: string): string | undefined => picUrls.value[id];
+
 /** 낱말 그림 */
-export function Pic({ id, size = 'md', alt = '' }: { id: string; size?: 'sm' | 'md' | 'lg' | 'xl'; alt?: string }) {
+export function Pic({ id, size = 'md', alt = '', photo = false }: { id: string; size?: 'sm' | 'md' | 'lg' | 'xl'; alt?: string; photo?: boolean }) {
+  const ph = photo ? photoUrls.value[id] : undefined;
+  if (ph) return <img class={`pic photo pic-${size}`} src={ph} alt={alt} draggable={false} />;
   const src = picUrls.value[id];
   if (!src) return <span class={`pic pic-${size}`} role="img" aria-label={alt} />;
   return <img class={`pic pic-${size}`} src={src} alt={alt} draggable={false} />;

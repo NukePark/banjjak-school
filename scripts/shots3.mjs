@@ -1,0 +1,64 @@
+// 개발용: 옷장 화면 찍기 → .cache/shots3
+import { webkit } from '@playwright/test';
+import fs from 'node:fs';
+const out = '.cache/shots3';
+fs.mkdirSync(out, { recursive: true });
+const url = process.argv[2] || 'http://localhost:4173/';
+const b = await webkit.launch();
+const p = await b.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true, locale: 'ko-KR' });
+p.on('pageerror', (e) => console.log('pageerror:', e.message));
+await p.goto(url);
+await p.getByLabel(/아이를 부를 이름/).fill('하늘');
+await p.getByRole('button', { name: '시작하기' }).click();
+// 별 넉넉히
+await p.getByRole('button', { name: '부모 설정' }).click();
+const q = await p.locator('.dlg div').filter({ hasText: '= ?' }).first().textContent();
+const [x, y] = q.match(/\d+/g).map(Number);
+await p.locator('.dlg input').fill(String(x + y));
+await p.getByRole('button', { name: '확인' }).click();
+for (let i = 0; i < 200; i++) await p.getByRole('button', { name: '별 +10' }).click();
+await p.getByRole('button', { name: '닫기' }).last().click();
+await p.getByRole('button', { name: /옷장/ }).click();
+await p.waitForTimeout(500);
+await p.screenshot({ path: `${out}/1-color.png` });
+const buy = async (sel) => { await p.locator(sel).click(); await p.getByRole('button', { name: '응!' }).click(); await p.waitForTimeout(300); };
+await buy('[data-item="col-tail-mint"]');
+await buy('[data-item="col-hair-pink"]');
+await p.getByRole('tab', { name: '모자·왕관' }).click();
+await buy('[data-item="head-tiara"]');
+await p.getByRole('tab', { name: '동물 친구' }).click();
+await buy('[data-item="pet-bunny"]');
+await p.getByRole('tab', { name: '반짝이' }).click();
+await buy('[data-item="effect-sparkles"]');
+await p.getByRole('tab', { name: '손에 들기' }).click();
+await buy('[data-item="hand-bouquet"]');
+await p.screenshot({ path: `${out}/2-hand.png` });
+await p.getByRole('tab', { name: '간식' }).click();
+await buy('[data-item="food-strawberry"]');
+await p.waitForTimeout(700);
+await p.screenshot({ path: `${out}/3-feed.png` });
+// 다른 친구들 만나서 찍기
+for (const name of ['유니콘', '눈꽃 요정', '별 공주', '토끼 제빵사', '아기 용', '고양이 마법사', '꽃 요정', '구름 양', '펭귄 탐험가', '무지개 고래', '다람쥐 기사']) {
+  await p.locator('.friends').getByRole('button', { name, exact: true }).click();
+  await p.waitForTimeout(200);
+  await p.getByRole('button', { name: /친구 만나기/ }).click();
+  await p.getByRole('button', { name: '응!' }).click();
+  await p.waitForTimeout(200);
+  await p.getByRole('tab', { name: '모자·왕관' }).click();
+  await p.locator('[data-item="head-crown"]').click();
+  if (await p.getByRole('button', { name: '응!' }).count()) await p.getByRole('button', { name: '응!' }).click();
+  await p.getByRole('tab', { name: '동물 친구' }).click();
+  await p.locator('[data-item="pet-chick"]').click();
+  if (await p.getByRole('button', { name: '응!' }).count()) await p.getByRole('button', { name: '응!' }).click();
+  await p.getByRole('tab', { name: '손에 들기' }).click();
+  await p.locator('[data-item="hand-balloon"]').click();
+  if (await p.getByRole('button', { name: '응!' }).count()) await p.getByRole('button', { name: '응!' }).click();
+  await p.getByRole('tab', { name: '목걸이' }).click();
+  await p.locator('[data-item="neck-pearl"]').click();
+  if (await p.getByRole('button', { name: '응!' }).count()) await p.getByRole('button', { name: '응!' }).click();
+  await p.waitForTimeout(300);
+  await p.locator('.closet .scene').screenshot({ path: `${out}/char-${name.replace(/ /g, '_')}.png` });
+}
+await p.screenshot({ path: `${out}/4-all.png` });
+await b.close();
+console.log('ok');

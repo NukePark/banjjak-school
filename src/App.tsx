@@ -37,7 +37,7 @@ function Screen() {
     case 'world':
       return r.world === 'num' ? <NumWorld /> : r.world === 'kor' ? <KorWorld /> : <EngWorld />;
     case 'play':
-      if (r.world === 'num') return <NumPlay key={r.nonce} act={r.act} lvN={r.lv ?? 1} />;
+      if (r.world === 'num') return <NumPlay key={r.nonce} act={r.act} lvN={r.lv ?? 1} node={r.node} />;
       if (r.world === 'kor') return <KorPlay key={r.nonce} act={r.act} />;
       return <EngPlay key={r.nonce} act={r.act} />;
   }

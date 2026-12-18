@@ -26,6 +26,7 @@ test('숫자 풍선 한 판: 다 맞히면 별 5+2개', async ({ page }) => {
   await setup(page);
   const before = await stars(page);
   await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await noOverflow(page);
   await page.getByRole('button', { name: /풍선 터뜨리기/ }).click();
   for (let i = 0; i < 5; i++) {
@@ -43,6 +44,7 @@ test('숫자 풍선 한 판: 다 맞히면 별 5+2개', async ({ page }) => {
 test('두 번 틀리면 정답을 보여 주고 넘어간다', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await page.getByRole('button', { name: /세어 보기/ }).click();
   const wrong = page.locator('.choices .ch:not([data-answer])');
   await wrong.nth(0).click();
@@ -71,6 +73,7 @@ test('한글·영어 놀이 화면이 열리고 넘치지 않는다', async ({ p
 test('말하기: 마이크가 없으면 동그라미로 바뀐다', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await page.getByRole('button', { name: /보고 말하기/ }).click();
   // 테스트 브라우저에는 음성 인식이 없거나 막혀 있다 → 눌러서 확인
   const mic = page.getByRole('button', { name: '말하기' });
@@ -82,6 +85,7 @@ test('말하기: 마이크가 없으면 동그라미로 바뀐다', async ({ pag
 test('따라 쓰기: 글자를 따라 그리면 맞았다고 한다', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await page.getByRole('button', { name: /따라 쓰기/ }).click();
   const canvas = page.locator('.padwrap canvas').nth(1);
   await expect(canvas).toBeVisible();
@@ -102,22 +106,27 @@ test('따라 쓰기: 글자를 따라 그리면 맞았다고 한다', async ({ p
 test('옷장: 별로 아이템을 사서 입힌다', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: /옷장/ }).click();
-  await page.getByRole('button', { name: /물방울/ }).click();
+  await page.getByRole('tab', { name: '반짝이' }).click();
+  await page.getByRole('button', { name: '물방울' }).click();
   await page.getByRole('button', { name: '응!' }).click();
-  await expect(page.getByRole('button', { name: /물방울/ })).toHaveClass(/on/);
-  expect(await stars(page)).toBe(3);
+  await expect(page.getByRole('button', { name: '물방울' })).toHaveClass(/worn/);
+  expect(await stars(page)).toBe(0);
+  // 같은 자리(반짝이)는 하나만: 다른 걸 끼우면 물방울은 빠진다 → 이미 산 '없음'으로 바꿔 보기
+  await page.getByRole('button', { name: '없음' }).click();
+  await expect(page.getByRole('button', { name: '물방울' })).not.toHaveClass(/worn/);
+  await expect(page.locator('.tile.worn')).toHaveCount(1);
   await noOverflow(page);
 });
 
 test('기록이 다시 켜도 남아 있다 (IndexedDB)', async ({ page }) => {
   await setup(page);
   await page.getByRole('button', { name: /옷장/ }).click();
-  await page.getByRole('button', { name: /물방울/ }).click();
+  await page.getByRole('tab', { name: '반짝이' }).click();
+  await page.getByRole('button', { name: '물방울' }).click();
   await page.getByRole('button', { name: '응!' }).click();
-  await page.waitForTimeout(600);
   await page.reload();
   await expect(page.locator('header h1')).toHaveText('하늘의 반짝 학교');
-  expect(await stars(page)).toBe(3);
+  expect(await stars(page)).toBe(0);
 });
 
 async function openSettings(page: Page) {
@@ -171,6 +180,37 @@ test('읽어 주는 소리가 음성 묶음에서 재생된다 (기기 목소리
   });
   await setup(page);
   await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __played: string[] }).__played.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { __synth: string[] }).__synth)).toEqual([]);
+});
+
+test('옷장: 색깔은 부위마다 하나만, 간식을 주면 마음이 오른다', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: '부모 설정' }).click();
+  const q = await page.locator('.dlg div').filter({ hasText: '= ?' }).first().textContent();
+  const [a, b] = q!.match(/\d+/g)!.map(Number);
+  await page.locator('.dlg input').fill(String(a + b));
+  await page.getByRole('button', { name: '확인' }).click();
+  await page.getByRole('button', { name: '별 +10' }).click();
+  await page.getByRole('button', { name: '닫기' }).last().click();
+  await page.getByRole('button', { name: /옷장/ }).click();
+  const tail = page.locator('.tray').filter({ hasText: '꼬리' });
+  await tail.locator('[data-item="col-tail-mint"]').click();
+  await page.getByRole('button', { name: '응!' }).click();
+  await tail.locator('[data-item="col-tail-pink"]').click();
+  await page.getByRole('button', { name: '응!' }).click();
+  // 꼬리 칸에는 체크가 하나만 (분홍)
+  await expect(tail.locator('.tile.worn')).toHaveCount(1);
+  await expect(tail.locator('[data-item="col-tail-pink"]')).toHaveClass(/worn/);
+  // 이미 산 민트로 바꾸면 별을 쓰지 않는다
+  const before = await stars(page);
+  await tail.locator('[data-item="col-tail-mint"]').click();
+  await expect(tail.locator('[data-item="col-tail-mint"]')).toHaveClass(/worn/);
+  expect(await stars(page)).toBe(before);
+  await page.getByRole('tab', { name: '간식' }).click();
+  await page.locator('[data-item="food-strawberry"]').click();
+  await page.getByRole('button', { name: '응!' }).click();
+  await expect(page.locator('.hearts-pill')).toContainText('2'); // 인어가 제일 좋아하는 딸기는 두 배
+  await noOverflow(page);
 });

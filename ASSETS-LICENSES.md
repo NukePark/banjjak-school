@@ -7,8 +7,8 @@
 
 | 자료 | 위치 | 출처 | 라이선스 | 받은 날 |
 |---|---|---|---|---|
-| 낱말 그림 98장 (사과, 토끼, 기차 등) | `assets/img/words/*.svg` (앱에는 `packs/words.json` 묶음으로) | Microsoft Fluent Emoji, "Color" 스타일 — https://github.com/microsoft/fluentui-emoji (커밋 1ffb34c) | MIT (`public/licenses/fluentui-emoji-MIT.txt`) | 2026-12-18 |
-| 캐릭터(인어·유니콘·눈꽃 요정)와 꾸미기 그림 | `src/characters/index.ts` | 이 앱을 위해 새로 그린 SVG (v1 프로토타입에서 옮김) | 이 저장소 | 2026-12-18 |
+| 낱말·아이템·아이콘 그림 211장 (과일, 동물, 간식, 꾸미기 장식, 놀이 아이콘 등) | `assets/img/words/*.svg` (앱에는 `packs/words.json` 묶음으로) | Microsoft Fluent Emoji, "Color" 스타일 — https://github.com/microsoft/fluentui-emoji (커밋 1ffb34c) | MIT (`public/licenses/fluentui-emoji-MIT.txt`) | 2026-12-18 |
+| 캐릭터 12종과 직접 그린 장식(티아라, 날개, 망토 등), 숫자 놀이 그림(물고기, 조개, 악어, 기차, 보물 상자, 자물쇠) | `src/characters/`, `src/games/` | 이 앱을 위해 새로 그린 SVG (인어·유니콘·눈꽃 요정은 v1에서 옮겨 다듬음) | 이 저장소 | 2026-12-18 |
 | 앱 아이콘 | `public/icons/` | 이 앱을 위해 새로 그린 SVG | 이 저장소 | 2026-12-18 |
 
 - 받는 목록: `src/content/pictures.json`, 받는 스크립트: `npm run assets:images`
