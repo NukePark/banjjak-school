@@ -1,0 +1,429 @@
+// 놀이 공통 틀: 한 판(Round), 고르기(ChoiceQ), 말하기(SpeakQ), 쓰기(WriteQ), 카드 넘기기(Cards)
+import type { ComponentChildren, VNode } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { say, sfx, tts, hush, type Part } from '../core/audio';
+import { addStars, recordAnswer, recordPlay, state, childName } from '../core/store';
+import { callName } from '../core/korean';
+import { pick } from '../core/random';
+import { LINES, PRAISE, starsCollected, STARS_RANGE } from '../content/lines';
+import { listenOnce, micUsable } from '../core/listen';
+import { makePad, type Pad } from './writing/pad';
+import { confetti, toast } from '../ui/fx';
+import { BackButton, IconMic, IconSpeaker, SpeakerButton, StarIcon } from '../ui/bits';
+
+/** 문제 하나를 끝낼 때 부른다. ok = 결국 맞혔는가, first = 첫 시도에 맞혔는가 */
+export type Done = (ok: boolean, first?: boolean) => void;
+
+export function praise() {
+  const p = pick(PRAISE);
+  toast(p + ' ⭐+1');
+  if (Math.random() < 0.3 && state.value.profile.name) say(tts(callName(childName()) + ','), p);
+  else say(p);
+}
+
+/* ---------------- 한 판 ---------------- */
+
+export interface RoundProps<Q> {
+  playKey: string;
+  qs: Q[];
+  render: (q: Q, done: Done) => VNode;
+  /** 문제의 기록 이름 (예: 'num:36') */
+  itemKey?: (q: Q) => string;
+  back: () => void;
+  again: () => void;
+  onFinish?: () => void;
+}
+
+export function Round<Q>({ playKey, qs, render, itemKey, back, again, onFinish }: RoundProps<Q>) {
+  const [i, setI] = useState(0);
+  const [got, setGot] = useState(0);
+  const used = useRef(-1);
+  const finished = i >= qs.length;
+
+  useEffect(() => {
+    if (!finished) return;
+    const total = got + 2;
+    addStars(2);
+    recordPlay(playKey);
+    onFinish?.();
+    sfx.win();
+    confetti();
+    const parts: Part[] = [LINES.wow];
+    if (state.value.profile.name) parts.push(tts(callName(childName()) + ','));
+    parts.push(total <= STARS_RANGE ? starsCollected(total) : LINES.greatJob);
+    say(...parts);
+  }, [finished]);
+
+  if (finished) {
+    return (
+      <div class="stage">
+        <div class="endbox">
+          <div class="bigstar"><StarIcon size={150} /></div>
+          <h2>별 {got + 2}개 모았어!</h2>
+          <div class="sub">{callName(childName())}, 정말 잘했어</div>
+          <div class="row">
+            <button class="btn soft" onClick={back}>다른 놀이</button>
+            <button class="btn go" onClick={again}>한 번 더!</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const done: Done = (ok, first = ok) => {
+    if (used.current === i) return;
+    used.current = i;
+    recordAnswer(itemKey?.(qs[i]), first);
+    if (ok) {
+      setGot((g) => g + 1);
+      addStars(1);
+    }
+    setTimeout(() => setI((x) => x + 1), ok ? 1500 : 1000);
+  };
+
+  return (
+    <>
+      <div class="ptop">
+        <BackButton onClick={back} />
+        <div class="dots" aria-label={`${qs.length}문제 중 ${i + 1}번째`}>
+          {qs.map((_, k) => <i key={k} class={k < i ? 'd' : k === i ? 'c' : ''} />)}
+        </div>
+      </div>
+      <div class="stage" key={i}>
+        {render(qs[i], done)}
+      </div>
+    </>
+  );
+}
+
+/* ---------------- 고르기 ---------------- */
+
+export interface Choice<V> { v: V; label: ComponentChildren; cls?: string }
+export interface ChoiceQProps<V> {
+  prompt: ComponentChildren;
+  visual?: ComponentChildren;
+  speak?: () => void;
+  choices: Choice<V>[];
+  answer: V;
+  cls?: string;
+  /** 두 번 틀렸을 때 정답 알려 주기 */
+  reveal?: () => void;
+  done: Done;
+}
+
+export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, done }: ChoiceQProps<V>) {
+  const [marks, setMarks] = useState<Record<number, string>>({});
+  const tries = useRef(0);
+  const locked = useRef(false);
+  useEffect(() => { speak?.(); }, []);
+
+  const onPick = (k: number) => {
+    if (locked.current) return;
+    const c = choices[k];
+    if (c.v === answer) {
+      locked.current = true;
+      setMarks({ [k]: 'right' });
+      sfx.ok();
+      praise();
+      done(true, tries.current === 0);
+      return;
+    }
+    tries.current++;
+    setMarks((m) => ({ ...m, [k]: 'wrong' }));
+    sfx.soft();
+    setTimeout(() => setMarks((m) => ({ ...m, [k]: m[k] === 'wrong' ? '' : m[k] })), 450);
+    if (tries.current >= 2) {
+      // 두 번 틀리면 정답을 보여 주고 넘어간다
+      locked.current = true;
+      const ak = choices.findIndex((x) => x.v === answer);
+      setMarks((m) => ({ ...m, [ak]: 'hint' }));
+      (reveal ?? speak)?.();
+      setTimeout(() => done(false), 2400);
+    } else say(LINES.tryAgain);
+  };
+
+  return (
+    <>
+      <div class="qtext">
+        {prompt}
+        {speak && <SpeakerButton onClick={speak} />}
+      </div>
+      {visual}
+      <div class={`choices ${cls}`}>
+        {choices.map((c, k) => (
+          <button
+            key={k}
+            class={`ch ${c.cls ?? ''} ${marks[k] ?? ''}`}
+            style={{ '--d': `${(k * 0.35).toFixed(2)}s` }}
+            data-answer={c.v === answer ? '1' : undefined}
+            onClick={() => onPick(k)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/* ---------------- 말하기 ---------------- */
+
+export interface SpeakQProps {
+  show: ComponentChildren;
+  lang: 'ko-KR' | 'en-US';
+  ok: (alts: string[]) => boolean;
+  hear: () => void;
+  done: Done;
+}
+
+export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
+  const [self, setSelf] = useState(!micUsable());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(self ? '크게 말해 보고 동그라미를 눌러!' : '마이크를 누르고 말해 봐!');
+  const tries = useRef(0);
+  const fin = useRef(false);
+  useEffect(() => { say(self ? LINES.sayAndTap : LINES.pressMic); }, []);
+
+  const toSelf = () => {
+    setSelf(true);
+    setMsg('크게 말해 보고 동그라미를 눌러!');
+    say(LINES.sayAndTap);
+  };
+  const onMic = async () => {
+    if (busy || fin.current) return;
+    hush();
+    setBusy(true);
+    setMsg('듣고 있어…');
+    const alts = await listenOnce(lang);
+    setBusy(false);
+    if (fin.current) return;
+    if (alts === null) return toSelf();
+    if (ok(alts)) {
+      fin.current = true;
+      setMsg('딩동댕! 정확해!');
+      sfx.ok();
+      praise();
+      done(true, tries.current === 0);
+      return;
+    }
+    tries.current++;
+    sfx.soft();
+    if (tries.current >= 3) {
+      fin.current = true;
+      setMsg('잘했어! 정답을 같이 들어 보자');
+      say(LINES.listenTogether).then(hear);
+      // 너그럽게 모드에서는 말해 본 것만으로 별을 준다
+      setTimeout(() => done(state.value.settings.micLv === 0, false), 3200);
+      return;
+    }
+    if (alts.length && alts[0]) {
+      setMsg(`"${alts[0]}"(으)로 들렸어. 한 번 더!`);
+      say(LINES.sayOnceMore);
+    } else {
+      setMsg('잘 안 들렸어. 조금 더 크게!');
+      say(LINES.louder);
+    }
+  };
+  const onSelf = () => {
+    if (fin.current) return;
+    fin.current = true;
+    sfx.ok();
+    praise();
+    done(true, true);
+  };
+
+  return (
+    <>
+      {show}
+      {self ? (
+        <button class="btn ok" aria-label="말했어요" onClick={onSelf}>⭕</button>
+      ) : (
+        <button class={`mic ${busy ? 'on' : ''}`} aria-label="말하기" onClick={onMic}><IconMic /></button>
+      )}
+      <div class="msg">{msg}</div>
+      <button class="btn soft" onClick={hear}><IconSpeaker /> 정답 듣기</button>
+      {self && <p class="note">마이크를 쓸 수 없어서, 말한 뒤 직접 눌러요.</p>}
+    </>
+  );
+}
+
+/* ---------------- 쓰기 ---------------- */
+
+export interface WriteQProps {
+  prompt: ComponentChildren;
+  speak?: () => void;
+  chars: string[];
+  /** 점선 진하기 (0이면 점선 없음) */
+  guide: number;
+  mode: 'trace' | 'digit';
+  done: Done;
+}
+
+export function WriteQ({ prompt, speak, chars, guide, mode, done }: WriteQProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const pad = useRef<Pad | null>(null);
+  const [msg, setMsg] = useState('');
+  const tries = useRef(0);
+  const fin = useRef(false);
+  const checking = useRef(false);
+
+  useEffect(() => {
+    speak?.();
+    let alive = true;
+    makePad(host.current!, chars, guide).then((p) => {
+      if (alive) pad.current = p;
+      else p.destroy();
+    });
+    return () => {
+      alive = false;
+      pad.current?.destroy();
+    };
+  }, []);
+
+  const lv = state.value.settings.writeLv;
+  const TH = ([[0.5, 0.5], [0.65, 0.65], [0.8, 0.78]] as const)[lv] ?? [0.5, 0.5];
+  const DM = [0.55, 0.62, 0.7][lv] ?? 0.55;
+  const win = () => {
+    fin.current = true;
+    sfx.ok();
+    praise();
+    confetti(18);
+    done(true, tries.current === 0);
+  };
+
+  const check = async () => {
+    const p = pad.current;
+    if (!p || fin.current || checking.current) return;
+    if (p.empty()) {
+      setMsg('먼저 써 봐!');
+      say(LINES.writeFirst);
+      return;
+    }
+    checking.current = true;
+    try {
+      if (mode === 'digit') {
+        const sc = await p.digits();
+        const bad: number[] = [];
+        chars.forEach((ch, k) => {
+          const s = sc[k], e = +ch;
+          if (!s) return bad.push(k);
+          const best = Math.max(...s);
+          if (!(s[e] >= best - 0.05 && s[e] >= DM)) bad.push(k);
+        });
+        if (!bad.length) return win();
+        tries.current++;
+        sfx.soft();
+        bad.forEach((k) => { p.flash(k); p.setAlpha(k, 0.3); });
+        p.clearCells(bad);
+        if (tries.current >= 3) {
+          fin.current = true;
+          setMsg('괜찮아! 다음에 또 해 보자');
+          say(LINES.okNextTime);
+          setTimeout(() => done(false), 1800);
+          return;
+        }
+        setMsg('반짝이는 칸은 이렇게 써. 따라 써 볼까?');
+        say(LINES.writeShow);
+      } else {
+        const r = await p.trace();
+        const bad: number[] = [];
+        r.forEach((v, k) => { if (v.ink < 15 || v.cov < TH[0] || v.prec < TH[1]) bad.push(k); });
+        if (!bad.length) return win();
+        tries.current++;
+        sfx.soft();
+        bad.forEach((k) => p.flash(k));
+        if (tries.current >= 3) {
+          fin.current = true;
+          setMsg('열심히 썼어! 다음 거 해 보자');
+          say(LINES.triedHard);
+          setTimeout(() => done(false), 1800);
+          return;
+        }
+        const lowCov = bad.some((k) => r[k].cov < TH[0]);
+        setMsg(lowCov ? '점선을 끝까지 따라 써 볼까?' : '선 밖으로 조금 나갔어. 다시 해 볼까?');
+        say(lowCov ? LINES.traceToEnd : LINES.writeAgain);
+        p.clearCells(bad);
+      }
+    } finally {
+      checking.current = false;
+    }
+  };
+
+  return (
+    <>
+      <div class="qtext">
+        {prompt}
+        {speak && <SpeakerButton onClick={speak} />}
+      </div>
+      <div class="padhost" ref={host} />
+      <div class="row">
+        <button class="btn soft" onClick={() => pad.current?.undo()}>한 획 지우기</button>
+        <button class="btn soft" onClick={() => pad.current?.clear()}>다 지우기</button>
+        <button class="btn go" onClick={check}>다 썼어!</button>
+      </div>
+      <div class="msg">{msg}</div>
+    </>
+  );
+}
+
+/* ---------------- 카드 넘기기 ---------------- */
+
+export interface CardsProps<T> {
+  list: T[];
+  card: (x: T) => { body: ComponentChildren; speak: () => void };
+  chips?: [string, number][];
+  playKey: string;
+  back: () => void;
+  onFinish?: () => void;
+}
+
+export function Cards<T>({ list, card, chips, playKey, back, onFinish }: CardsProps<T>) {
+  const [i, setI] = useState(0);
+  const seenEnd = useRef(false);
+  const c = card(list[i]);
+  useEffect(() => { c.speak(); }, [i]);
+  const move = (d: number) => {
+    const n = i + d;
+    if (n < 0 || n >= list.length) return;
+    sfx.pop();
+    setI(n);
+  };
+  const finish = () => {
+    if (!seenEnd.current) {
+      seenEnd.current = true;
+      addStars(2);
+      recordPlay(playKey);
+      onFinish?.();
+      toast('다 봤어! ⭐+2');
+      confetti();
+      say(LINES.allSeen);
+    }
+    back();
+  };
+  return (
+    <>
+      <div class="ptop">
+        <BackButton onClick={back} />
+        <div class="prog">{i + 1} / {list.length}</div>
+      </div>
+      <div class="stage">
+        <div class="card">
+          <button class="nav" aria-label="이전" onClick={() => move(-1)} disabled={i === 0}>‹</button>
+          <div class="cbody">
+            {c.body}
+            <SpeakerButton onClick={c.speak} label="듣기" />
+          </div>
+          <button class="nav" aria-label="다음" onClick={() => move(1)} disabled={i === list.length - 1}>›</button>
+        </div>
+        {chips && (
+          <div class="chips">
+            {chips.map(([lab, idx]) => (
+              <button key={idx} class={`chip ${idx === i ? 'on' : ''}`} onClick={() => setI(idx)}>{lab}</button>
+            ))}
+          </div>
+        )}
+        {i === list.length - 1 && <button class="btn go" onClick={finish}>다 봤어!</button>}
+      </div>
+    </>
+  );
+}

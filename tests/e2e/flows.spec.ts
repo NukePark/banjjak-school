@@ -1,0 +1,155 @@
+// 아이패드 사파리(WebKit) 화면 크기에서 주요 흐름 점검
+import { expect, test, type Page } from '@playwright/test';
+
+async function setup(page: Page, name = '하늘') {
+  await page.goto('/');
+  await page.getByLabel(/아이를 부를 이름/).fill(name);
+  await page.getByRole('button', { name: '시작하기' }).click();
+  await expect(page.locator('header h1')).toHaveText(`${name}의 반짝 학교`);
+}
+
+const stars = async (page: Page) => Number(await page.locator('.starpill span').textContent());
+
+/** 가로로 넘치는 요소가 없는지 (아이패드에서 옆으로 밀리면 안 됨) */
+async function noOverflow(page: Page) {
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(1);
+}
+
+test('처음 실행: 이름을 넣으면 첫 화면에 나온다', async ({ page }) => {
+  await setup(page);
+  await expect(page.locator('.hello')).toContainText('하늘아');
+  await noOverflow(page);
+});
+
+test('숫자 풍선 한 판: 다 맞히면 별 5+2개', async ({ page }) => {
+  await setup(page);
+  const before = await stars(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await noOverflow(page);
+  await page.getByRole('button', { name: /풍선 터뜨리기/ }).click();
+  for (let i = 0; i < 5; i++) {
+    // 풍선은 계속 둥실거려서 '멈출 때까지 기다리기' 없이 누른다
+    await page.locator('[data-answer]').click({ force: true });
+    if (i < 4) await expect(page.locator('.dots i.c')).toHaveCount(1);
+    await page.waitForTimeout(1600);
+  }
+  await expect(page.getByText('별 7개 모았어!')).toBeVisible();
+  expect(await stars(page)).toBe(before + 7);
+  await page.getByRole('button', { name: '한 번 더!' }).click();
+  await expect(page.locator('.dots i')).toHaveCount(5);
+});
+
+test('두 번 틀리면 정답을 보여 주고 넘어간다', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /세어 보기/ }).click();
+  const wrong = page.locator('.choices .ch:not([data-answer])');
+  await wrong.nth(0).click();
+  await page.waitForTimeout(500);
+  await wrong.nth(1).click();
+  await expect(page.locator('.ch.hint')).toHaveCount(1);
+  await expect(page.locator('.dots i.d')).toHaveCount(1, { timeout: 5000 });
+});
+
+test('한글·영어 놀이 화면이 열리고 넘치지 않는다', async ({ page }) => {
+  await setup(page);
+  for (const [world, acts] of [
+    ['한글 나라', ['자음 배우기', '글자 만들기', '듣고 고르기', '첫소리 찾기', '그림 보고 말하기', '따라 쓰기', '내 이름 쓰기']],
+    ['영어 나라', ['ABC 배우기', '알파벳 찾기', '그림 찾기', '보고 말하기', '대문자 쓰기']],
+  ] as const) {
+    for (const act of acts) {
+      await page.getByRole('button', { name: '처음 화면' }).click();
+      await page.getByRole('button', { name: new RegExp(world) }).click();
+      await page.getByRole('button', { name: new RegExp(act) }).first().click();
+      await expect(page.locator('.stage')).toBeVisible();
+      await noOverflow(page);
+    }
+  }
+});
+
+test('말하기: 마이크가 없으면 동그라미로 바뀐다', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /보고 말하기/ }).click();
+  // 테스트 브라우저에는 음성 인식이 없거나 막혀 있다 → 눌러서 확인
+  const mic = page.getByRole('button', { name: '말하기' });
+  if (await mic.isVisible()) await mic.click();
+  await page.getByRole('button', { name: '말했어요' }).click();
+  await expect(page.locator('.dots i.d')).toHaveCount(1, { timeout: 5000 });
+});
+
+test('따라 쓰기: 글자를 따라 그리면 맞았다고 한다', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /따라 쓰기/ }).click();
+  const canvas = page.locator('.padwrap canvas').nth(1);
+  await expect(canvas).toBeVisible();
+  // 첫 문제는 1~10 중 하나. 점선 글자 위를 칠하듯 지그재그로 그려 판정 흐름만 확인
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.mouse.down();
+  for (let y = 10; y < box.height - 10; y += 6) {
+    await page.mouse.move(box.x + 10, box.y + y);
+    await page.mouse.move(box.x + box.width - 10, box.y + y);
+  }
+  await page.mouse.up();
+  await page.getByRole('button', { name: '다 썼어!' }).click();
+  // 너무 많이 칠하면 "선 밖으로" → 다시 하기. 판정이 돌아가 메시지가 나오면 된다
+  await expect(page.locator('.msg')).not.toBeEmpty();
+});
+
+test('옷장: 별로 아이템을 사서 입힌다', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: /옷장/ }).click();
+  await page.getByRole('button', { name: /물방울/ }).click();
+  await page.getByRole('button', { name: '응!' }).click();
+  await expect(page.getByRole('button', { name: /물방울/ })).toHaveClass(/on/);
+  expect(await stars(page)).toBe(3);
+  await noOverflow(page);
+});
+
+test('기록이 다시 켜도 남아 있다 (IndexedDB)', async ({ page }) => {
+  await setup(page);
+  await page.getByRole('button', { name: /옷장/ }).click();
+  await page.getByRole('button', { name: /물방울/ }).click();
+  await page.getByRole('button', { name: '응!' }).click();
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.locator('header h1')).toHaveText('하늘의 반짝 학교');
+  expect(await stars(page)).toBe(3);
+});
+
+async function openSettings(page: Page) {
+  await page.getByRole('button', { name: '부모 설정' }).click();
+  const q = await page.locator('.dlg div').filter({ hasText: '= ?' }).first().textContent();
+  const [a, b] = q!.match(/\d+/g)!.map(Number);
+  await page.locator('.dlg input').fill(String(a + b));
+  await page.getByRole('button', { name: '확인' }).click();
+  await expect(page.getByRole('heading', { name: '부모 설정' })).toBeVisible();
+}
+
+test('부모 설정: 잠금 풀기, 기록 내보내기·가져오기', async ({ page }, info) => {
+  await setup(page);
+  await openSettings(page);
+  await page.getByRole('button', { name: '별 +10' }).click();
+  expect(await stars(page)).toBe(15);
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: '기록 내보내기' }).click();
+  const file = info.outputPath('record.json');
+  await (await dl).saveAs(file);
+  // 별을 더 받고 → 내보낸 파일을 가져오면 15개로 돌아간다
+  await page.getByRole('button', { name: '별 +10' }).click();
+  expect(await stars(page)).toBe(25);
+  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByRole('button', { name: '바꾸기' }).click();
+  expect(await stars(page)).toBe(15);
+});
+
+test('부모 설정: 이름 바꾸기가 바로 반영된다', async ({ page }) => {
+  await setup(page);
+  await openSettings(page);
+  await page.getByLabel(/부르는 이름/).fill('지우');
+  await page.getByRole('button', { name: '닫기' }).last().click();
+  await expect(page.locator('header h1')).toHaveText('지우의 반짝 학교');
+});

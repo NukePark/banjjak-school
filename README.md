@@ -1,0 +1,46 @@
+# 반짝 학교
+
+만 4세 아이가 아이패드에서 혼자 갖고 노는 한글·숫자·영어 놀이 앱(웹앱, PWA).
+홈 화면에 추가하면 인터넷 없이도 그림·소리·놀이가 모두 동작한다.
+
+- 기획서와 결정 기록: [CLAUDE.md](CLAUDE.md)
+- 자료 구하는 방법: [ASSETS-GUIDE.md](ASSETS-GUIDE.md), 출처·라이선스: [ASSETS-LICENSES.md](ASSETS-LICENSES.md)
+- 아이 이름 같은 개인 정보는 코드에 없다. 처음 실행할 때 부모 설정에서 넣고 기기 안에만 저장한다.
+
+## 개발
+
+```bash
+npm install
+npm run dev          # 개발 서버 (같은 와이파이의 다른 기기에서도 열림. 단 오프라인 설치·마이크는 HTTPS 배포 주소에서만)
+npm test             # 단위 테스트 (숫자 읽기, 판정, 자료 빠짐 점검)
+npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (처음 한 번: npx playwright install webkit)
+```
+
+## 자료 만들기
+
+| 명령 | 하는 일 |
+|---|---|
+| `npm run assets:images` | `src/content/pictures.json` 목록의 낱말 그림을 받는다 |
+| `npm run assets:fonts` | 글꼴을 받아 필요한 글자만 남긴다 (Python + `pip install fonttools brotli`) |
+| `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만든다 (윈도우 기본 목소리). 문장을 추가·수정한 뒤 실행 |
+| `npm run assets:icons` | 앱 아이콘 PNG를 만든다 |
+
+앱이 말하는 문장은 `src/content/lines.ts`에 모으고, 데이터에서 나오는 말(숫자, 낱말 등)은 `src/content/catalog.ts`가 자동으로 모은다.
+음성 파일이 없는 문장은 기기 목소리로 읽는다.
+
+## 구조
+
+```
+src/
+  core/        저장(IndexedDB)·소리·말하기 인식·한국어 도우미·오프라인(서비스 워커)
+  content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳), 읽어 줄 문장
+  characters/  캐릭터와 꾸미기 아이템
+  play/        놀이 공통 틀(kit.tsx)과 나라별 놀이, 쓰기판
+  screens/     첫 화면, 옷장, 부모 설정, 처음 실행
+tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
+scripts/       자료 만드는 스크립트
+```
+
+## 배포
+
+`main`에 올리면 GitHub Actions가 테스트·빌드 후 GitHub Pages에 올린다: https://nukepark.github.io/banjjak-school/

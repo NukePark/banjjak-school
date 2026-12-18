@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+# 아이 이름이 들어 있는 첫 버전과 시작 묶음은 올리지 않는다 (공개 저장소)
+v1-prototype/
+banjjak-starter.zip
+# 자료 생성 중간 파일
+.cache/
+test-results/
+playwright-report/
+*.local
