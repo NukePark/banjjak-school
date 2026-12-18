@@ -1,0 +1,830 @@
+{
+  "apple": {
+    "file": "File:Honeycrisp-Apple.jpg",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Honeycrisp-Apple.jpg"
+  },
+  "banana": {
+    "file": "File:Banana II (3337144069).jpg",
+    "author": "Yngvar Johnsen from Oslo, Norway",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Banana_II_(3337144069).jpg"
+  },
+  "grapes": {
+    "file": "File:Hungarian red grape Isabelle.jpg",
+    "author": "Takkk at Hungarian Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Hungarian_red_grape_Isabelle.jpg"
+  },
+  "orange": {
+    "file": "File:CSIRO ScienceImage 7945 Merbeingold Mandarins.jpg",
+    "author": "Carl Davies, CSIRO",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:CSIRO_ScienceImage_7945_Merbeingold_Mandarins.jpg"
+  },
+  "strawberry": {
+    "file": "File:Strawberries-1239306.jpg",
+    "author": "Robert Owen-Wahl (Meditations)",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Strawberries-1239306.jpg"
+  },
+  "watermelon": {
+    "file": "File:Watermelons.jpg",
+    "author": "Steve Evans",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Watermelons.jpg"
+  },
+  "kiwi": {
+    "file": "File:Kiwi Kaleidoscope Nature's Circular Elegance by Raju C Reddy.jpg",
+    "author": "rajucreddy",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kiwi_Kaleidoscope_Nature's_Circular_Elegance_by_Raju_C_Reddy.jpg",
+    "crop": [
+      0.4,
+      0.15,
+      1.0,
+      1.0
+    ]
+  },
+  "peach": {
+    "file": "File:Peach close-up1.jpg",
+    "author": "liz west",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Peach_close-up1.jpg",
+    "crop": [
+      0.1,
+      0.0,
+      0.95,
+      1.0
+    ]
+  },
+  "pear": {
+    "file": "File:Pears.jpg",
+    "author": "Keith Weller",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Pears.jpg",
+    "crop": [
+      0.0,
+      0.3,
+      1.0,
+      1.0
+    ]
+  },
+  "cherry": {
+    "file": "File:Cherry season (48216568227).jpg",
+    "author": "spurekar",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cherry_season_(48216568227).jpg"
+  },
+  "lemon": {
+    "file": "File:Whole-Lemon.jpg",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Whole-Lemon.jpg"
+  },
+  "pineapple": {
+    "file": "File:Fruit Reference -4.jpg",
+    "author": "claralieu",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fruit_Reference_-4.jpg",
+    "crop": [
+      0.0,
+      0.0,
+      1.0,
+      0.97
+    ]
+  },
+  "melon": {
+    "file": "File:Cantaloupe.jpg",
+    "author": "Renee Comet (Photographer)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Cantaloupe.jpg"
+  },
+  "mango": {
+    "file": "File:Mangoes-left.jpg",
+    "author": "Yug",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Mangoes-left.jpg"
+  },
+  "blueberry": {
+    "file": "File:Blueberries-In-Pack.jpg",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Blueberries-In-Pack.jpg"
+  },
+  "coconut": {
+    "file": "File:Kokosnuss-Coconut.jpg",
+    "author": "Robert Wetzlmayr",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Kokosnuss-Coconut.jpg",
+    "crop": [
+      0.12,
+      0.1,
+      0.85,
+      0.95
+    ]
+  },
+  "tomato": {
+    "file": "File:Tomato (3667951881).jpg",
+    "author": "xlibber",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tomato_(3667951881).jpg"
+  },
+  "cat": {
+    "file": "File:Cat Eyes.jpg",
+    "author": "Jorge Barrios",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Cat_Eyes.jpg"
+  },
+  "dog": {
+    "file": "File:Goldensondika.jpg",
+    "author": "Willybu",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Goldensondika.jpg",
+    "crop": [
+      0.0,
+      0.03,
+      1.0,
+      0.72
+    ]
+  },
+  "lion": {
+    "file": "File:Lion waiting in Namibia.jpg",
+    "author": "Kevin Pluck",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Lion_waiting_in_Namibia.jpg"
+  },
+  "pig": {
+    "file": "File:Pig 8907.JPG",
+    "author": "Steven Lek",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Pig_8907.JPG"
+  },
+  "rabbit": {
+    "file": "File:Oryctolagus cuniculus Rcdo.jpg",
+    "author": "JM Ligero Loarte",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_Rcdo.jpg",
+    "crop": [
+      0.0,
+      0.08,
+      1.0,
+      0.92
+    ]
+  },
+  "bear": {
+    "file": "File:Orso bruno marsicano.jpg",
+    "author": "Marco Tersigni",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Orso_bruno_marsicano.jpg",
+    "crop": [
+      0.12,
+      0.0,
+      0.92,
+      1.0
+    ]
+  },
+  "duck": {
+    "file": "File:Male mallard duck 2.jpg",
+    "author": "Acarpentier",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Male_mallard_duck_2.jpg"
+  },
+  "elephant": {
+    "file": "File:African elephant, Dzanga Sangha, Central African Republic (18322370163).jpg",
+    "author": "U.S. Fish and Wildlife Service Headquarters",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:African_elephant,_Dzanga_Sangha,_Central_African_Republic_(18322370163).jpg"
+  },
+  "monkey": {
+    "file": "File:Young Barbary Ape sitting on Plant Pot.jpg",
+    "author": "Greenshed",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Young_Barbary_Ape_sitting_on_Plant_Pot.jpg",
+    "crop": [
+      0.2,
+      0.0,
+      0.85,
+      1.0
+    ]
+  },
+  "cow": {
+    "file": "File:Cow female black white.jpg",
+    "author": "Keith Weller/USDA",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Cow_female_black_white.jpg"
+  },
+  "horse": {
+    "file": "File:Horses (20147143552).jpg",
+    "author": "Rob Mitchell",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Horses_(20147143552).jpg",
+    "crop": [
+      0.08,
+      0.12,
+      0.7,
+      0.85
+    ]
+  },
+  "tiger": {
+    "file": "File:Panthera tigris tigris.jpg",
+    "author": "Hollingsworth, John and Karen, retouched by Zwoenitzer",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Panthera_tigris_tigris.jpg"
+  },
+  "zebra": {
+    "file": "File:Common zebra 1.jpg",
+    "author": "Gusjer, Madrid",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Common_zebra_1.jpg"
+  },
+  "giraffe": {
+    "file": "File:Giraffe in Selous Game Reserve (9) (29049301195), crop.jpg",
+    "author": "Richard Mortel from Riyadh, Saudi Arabia",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Giraffe_in_Selous_Game_Reserve_(9)_(29049301195),_crop.jpg",
+    "crop": [
+      0.0,
+      0.05,
+      1.0,
+      0.97
+    ]
+  },
+  "panda": {
+    "file": "File:Panda Cub from Wolong, Sichuan, China.JPG",
+    "author": "Sheilalau at English Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Panda_Cub_from_Wolong,_Sichuan,_China.JPG",
+    "crop": [
+      0.15,
+      0.0,
+      0.9,
+      1.0
+    ]
+  },
+  "koala": {
+    "file": "File:Koala.Birdland Animal Park Batemans Bay NSW. (21197082092).jpg",
+    "author": "Bernard Spragg. NZ from Christchurch, New Zealand",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Koala.Birdland_Animal_Park_Batemans_Bay_NSW._(21197082092).jpg"
+  },
+  "sheep": {
+    "file": "File:3 little lambs.jpg",
+    "author": "User:Robek",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:3_little_lambs.jpg",
+    "crop": [
+      0.08,
+      0.05,
+      0.92,
+      1.0
+    ]
+  },
+  "mouse": {
+    "file": "File:Zapus hudsonius.jpg",
+    "author": "U.S. Fish and Wildlife Service",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Zapus_hudsonius.jpg"
+  },
+  "fox": {
+    "file": "File:Rød ræv (Vulpes vulpes).jpg",
+    "author": "Malene Thyssen",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:R%C3%B8d_r%C3%A6v_(Vulpes_vulpes).jpg"
+  },
+  "frog": {
+    "file": "File:Australia green tree frog (Litoria caerulea) crop.jpg",
+    "author": "LiquidGhoul",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Australia_green_tree_frog_(Litoria_caerulea)_crop.jpg"
+  },
+  "owl": {
+    "file": "File:Cross-eyed owl.jpg",
+    "author": "ullihaessler",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Cross-eyed_owl.jpg",
+    "crop": [
+      0.25,
+      0.0,
+      0.87,
+      1.0
+    ]
+  },
+  "penguin": {
+    "file": "File:Aptenodytes forsteri -Snow Hill Island, Antarctica -adults and juvenile-8.jpg",
+    "author": "Ian Duffy from UK",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg",
+    "crop": [
+      0.0,
+      0.08,
+      1.0,
+      0.98
+    ]
+  },
+  "chick": {
+    "file": "File:Fot. Andrew Skowron (46424826284).jpg",
+    "author": "Otwarte Klatki",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fot._Andrew_Skowron_(46424826284).jpg",
+    "crop": [
+      0.12,
+      0.15,
+      0.82,
+      0.98
+    ]
+  },
+  "snake": {
+    "file": "File:CornSnake.jpg",
+    "author": "Ethan Porcaro",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:CornSnake.jpg"
+  },
+  "kangaroo": {
+    "file": "File:RedRoo.JPG",
+    "author": "Rileypie",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:RedRoo.JPG"
+  },
+  "deer": {
+    "file": "File:White-tailed deer.jpg",
+    "author": "USDA photo by Scott Bauer",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:White-tailed_deer.jpg"
+  },
+  "hedgehog": {
+    "file": "File:Approaching Hedgehog.jpg",
+    "author": "Charlie From Bristol",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Approaching_Hedgehog.jpg"
+  },
+  "flamingo": {
+    "file": "File:Phoenicopterus ruber Bonaire 1.jpg",
+    "author": "Paul Asman and Jill Lenoble",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Phoenicopterus_ruber_Bonaire_1.jpg",
+    "crop": [
+      0.0,
+      0.22,
+      1.0,
+      1.0
+    ]
+  },
+  "parrot": {
+    "file": "File:Ara ararauna -Singapore BirdPark-6.jpg",
+    "author": "Michael Gwyther-Jones",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ara_ararauna_-Singapore_BirdPark-6.jpg",
+    "crop": [
+      0.0,
+      0.0,
+      1.0,
+      0.88
+    ]
+  },
+  "snail": {
+    "file": "File:Common snail.jpg",
+    "author": "macrophile on Flickr",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Common_snail.jpg"
+  },
+  "bee": {
+    "file": "File:European honey bee extracts nectar.jpg",
+    "author": "John Severns (Severnjc)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:European_honey_bee_extracts_nectar.jpg"
+  },
+  "ant": {
+    "file": "File:Red Ant - March 2025.jpg",
+    "author": "Samantha Henneke from Seagrove, North Carolina, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Ant_-_March_2025.jpg"
+  },
+  "butterfly": {
+    "file": "File:BBGMonarchButterflyWings.jpg",
+    "author": "Richiebits",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:BBGMonarchButterflyWings.jpg"
+  },
+  "ladybug": {
+    "file": "File:Ladybird.jpg",
+    "author": "Jon Sullivan (PD-PDphoto.org)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Ladybird.jpg"
+  },
+  "hippo": {
+    "file": "File:Hippo at dawn.jpg",
+    "author": "Gusjer",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Hippo_at_dawn.jpg"
+  },
+  "chipmunk": {
+    "file": "File:Tamia rayé.jpg",
+    "author": "gillesgonthier",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tamia_ray%C3%A9.jpg"
+  },
+  "fish": {
+    "file": "File:Premnas biaculeatus juvenile.jpg",
+    "author": "Jenny (JennyHuang) from Taipei",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Premnas_biaculeatus_juvenile.jpg"
+  },
+  "whale": {
+    "file": "File:Humpback stellwagen edit.jpg",
+    "author": "Whit Welles Wwelles14",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Humpback_stellwagen_edit.jpg",
+    "crop": [
+      0.15,
+      0.0,
+      0.9,
+      1.0
+    ]
+  },
+  "dolphin": {
+    "file": "File:Tursiops truncatus 01-cropped.jpg",
+    "author": "NASA",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Tursiops_truncatus_01-cropped.jpg"
+  },
+  "octopus": {
+    "file": "File:Octopus vulgaris 2.jpg",
+    "author": "Albert Kok at Dutch Wikipedia (Original text: Albert Kok)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Octopus_vulgaris_2.jpg"
+  },
+  "crab": {
+    "file": "File:Halloween crab.jpg",
+    "author": "Dexxfire",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Halloween_crab.jpg"
+  },
+  "turtle": {
+    "file": "File:Green-sea-turtle.jpg",
+    "author": "Vogel, David",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Green-sea-turtle.jpg"
+  },
+  "shark": {
+    "file": "File:Corl0207 (28225976491).jpg",
+    "author": "NOAA Photo Library",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Corl0207_(28225976491).jpg"
+  },
+  "seal": {
+    "file": "File:Harbor seal in Holyoke, MA. Connecticut River. 01.jpg",
+    "author": "LufkinF",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Harbor_seal_in_Holyoke,_MA._Connecticut_River._01.jpg",
+    "crop": [
+      0.0,
+      0.18,
+      1.0,
+      0.86
+    ]
+  },
+  "jellyfish": {
+    "file": "File:Qualle Ohrenqualle 2006-01-01 215.jpg",
+    "author": "Photo taken by user de:Benutzer:BS Thurner Hof",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Qualle_Ohrenqualle_2006-01-01_215.jpg"
+  },
+  "cake": {
+    "file": "File:Strawberry and Vanilla Cake with Baked Hearts on display At BonBons Bakery of Southland.jpg",
+    "author": "Brassluff",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Strawberry_and_Vanilla_Cake_with_Baked_Hearts_on_display_At_BonBons_Bakery_of_Southland.jpg",
+    "crop": [
+      0.1,
+      0.0,
+      0.9,
+      1.0
+    ]
+  },
+  "cookie": {
+    "file": "File:Choc-Chip-Cookie.jpg",
+    "author": "Evan-Amos",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Choc-Chip-Cookie.jpg"
+  },
+  "milk": {
+    "file": "File:Glass of Milk (33657535532).jpg",
+    "author": "NIAID",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg"
+  },
+  "egg": {
+    "file": "File:6-Pack-Chicken-Eggs.jpg",
+    "author": "Evan-Amos",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:6-Pack-Chicken-Eggs.jpg"
+  },
+  "bread": {
+    "file": "File:Japanese Rice Bread.JPG",
+    "author": "DryPot",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Japanese_Rice_Bread.JPG"
+  },
+  "pizza": {
+    "file": "File:Neapolitan pizza at Trappica (48701940197).jpg",
+    "author": "Bex Walton from London, England",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Neapolitan_pizza_at_Trappica_(48701940197).jpg"
+  },
+  "icecream": {
+    "file": "File:Soft Ice cream.jpg",
+    "author": "Acidburn24m at English Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Soft_Ice_cream.jpg"
+  },
+  "candy": {
+    "file": "File:Lollipop-Rainbox-Swirl.jpg",
+    "author": "Evan-Amos",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Lollipop-Rainbox-Swirl.jpg"
+  },
+  "juice": {
+    "file": "File:Orange juice 1.jpg",
+    "author": "Agricultural Research Service",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Orange_juice_1.jpg",
+    "crop": [
+      0.0,
+      0.05,
+      1.0,
+      1.0
+    ]
+  },
+  "cupcake": {
+    "file": "File:Cheshire cupcakes.jpg",
+    "author": "Katjaskupcakes katja Seaton",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cheshire_cupcakes.jpg",
+    "crop": [
+      0.05,
+      0.0,
+      0.95,
+      0.74
+    ]
+  },
+  "doughnut": {
+    "file": "File:Christmas doughnut (15456531431).jpg",
+    "author": "Ryan A. Monson",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Christmas_doughnut_(15456531431).jpg"
+  },
+  "cheese": {
+    "file": "File:Cheese.jpg",
+    "author": "Renee Comet (Photographer)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Cheese.jpg"
+  },
+  "ramen": {
+    "file": "File:GOMOKU SOBA 五目そば.jpg",
+    "author": "ウィキ太郎 (Wiki Taro)",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:GOMOKU_SOBA_%E4%BA%94%E7%9B%AE%E3%81%9D%E3%81%B0.jpg",
+    "crop": [
+      0.1,
+      0.0,
+      0.92,
+      1.0
+    ]
+  },
+  "cucumber": {
+    "file": "File:Cucumber from Denmark.jpg",
+    "author": "WiseMan42",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Cucumber_from_Denmark.jpg"
+  },
+  "bus": {
+    "file": "File:HCS bus49.JPG",
+    "author": "William J. Grimes, aka User:William Grimes",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:HCS_bus49.JPG"
+  },
+  "train": {
+    "file": "File:'Flying Scotsman' (40944346730).jpg",
+    "author": "Peter Trimming from Croydon, England",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:'Flying_Scotsman'_(40944346730).jpg",
+    "crop": [
+      0.1,
+      0.0,
+      1.0,
+      1.0
+    ]
+  },
+  "ball": {
+    "file": "File:Fußball auf Rasen (40259829870).jpg",
+    "author": "Tim Reckmann from Hamm, Deutschland",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Fu%C3%9Fball_auf_Rasen_(40259829870).jpg",
+    "crop": [
+      0.15,
+      0.0,
+      0.85,
+      1.0
+    ]
+  },
+  "moon": {
+    "file": "File:Moon nearside LRO.jpg",
+    "author": "NASA/GSFC/Arizona State University",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Moon_nearside_LRO.jpg"
+  },
+  "flower": {
+    "file": "File:Baldwin Wallace University (17489600272).jpg",
+    "author": "Erik Drost",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Baldwin_Wallace_University_(17489600272).jpg",
+    "crop": [
+      0.12,
+      0.0,
+      0.88,
+      1.0
+    ]
+  },
+  "tree": {
+    "file": "File:'Ommelozen boom'.jpg",
+    "author": "Lieven Van De Weghe",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:'Ommelozen_boom'.jpg"
+  },
+  "house": {
+    "file": "File:AdamsCarrolltonOrangeYouHappyHouse.JPG",
+    "author": "Infrogmation of New Orleans",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:AdamsCarrolltonOrangeYouHappyHouse.JPG",
+    "crop": [
+      0.18,
+      0.12,
+      0.88,
+      0.92
+    ]
+  },
+  "umbrella": {
+    "file": "File:Shirakwa Go, Japan. (41769118075).jpg",
+    "author": "TLV and more from Tel Aviv, Israel",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Shirakwa_Go,_Japan._(41769118075).jpg",
+    "crop": [
+      0.1,
+      0.2,
+      0.44,
+      0.88
+    ]
+  },
+  "balloon": {
+    "file": "File:Balloons in the sky.jpg",
+    "author": "Crystal",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Balloons_in_the_sky.jpg",
+    "crop": [
+      0.0,
+      0.12,
+      1.0,
+      0.86
+    ]
+  },
+  "rainbow": {
+    "file": "File:Regenbogen über dem Lipno-Stausee.JPG",
+    "author": "Alexis Dworsky",
+    "license": "CC BY 2.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/de/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Regenbogen_%C3%BCber_dem_Lipno-Stausee.JPG"
+  },
+  "kite": {
+    "file": "File:Flying dragon at Old San Juan - panoramio.jpg",
+    "author": "Edgar Torres",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Flying_dragon_at_Old_San_Juan_-_panoramio.jpg",
+    "crop": [
+      0.0,
+      0.05,
+      1.0,
+      0.62
+    ]
+  },
+  "baseball": {
+    "file": "File:Ball (6071275468).jpg",
+    "author": "JHil Media Design",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ball_(6071275468).jpg",
+    "crop": [
+      0.03,
+      0.12,
+      0.63,
+      0.97
+    ]
+  },
+  "yoyo": {
+    "file": "File:Yo-Yo-Plastic-Toy-Green.jpg",
+    "author": "Evan-Amos",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Yo-Yo-Plastic-Toy-Green.jpg"
+  },
+  "fishbowl": {
+    "file": "File:Kazuend 2015-07-14 (Unsplash AFp6M-Cj0Kk).jpg",
+    "author": "kazuend kazuend",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazuend_2015-07-14_(Unsplash_AFp6M-Cj0Kk).jpg",
+    "crop": [
+      0.15,
+      0.0,
+      0.85,
+      1.0
+    ]
+  }
+}

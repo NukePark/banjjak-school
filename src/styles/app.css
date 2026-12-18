@@ -421,3 +421,4 @@ svg.blocks { width: min(100%, 560px); height: auto; max-height: 230px; }
 .ch.pc .pic.photo { border-radius: 18px; }
 .pic-md.photo { width: 120px; height: 120px; }
 .pic-lg.photo { width: min(40vw, 220px); height: min(40vw, 220px); }
+.ch.pc .pic-md.photo { width: 150px; height: 150px; }

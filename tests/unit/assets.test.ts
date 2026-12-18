@@ -55,3 +55,14 @@ describe('개인 정보', () => {
     expect(store).toMatch(/profile: \{ name: '', writeName: '' \}/);
   });
 });
+
+describe('사진', () => {
+  it('허용한 라이선스(CC0·퍼블릭 도메인·CC BY)만 쓰고, 파일과 출처가 다 있다', async () => {
+    const photos = (await import('../../src/content/photos.json')).default as Record<string, { license: string; author: string; source: string }>;
+    for (const [id, v] of Object.entries(photos)) {
+      expect(/^(CC0|Public domain|CC BY \d)/.test(v.license) && !/SA|NC|ND/.test(v.license), `${id}: ${v.license}`).toBe(true);
+      expect(v.author && v.source, id).toBeTruthy();
+      expect(fs.existsSync(path.join(root, 'assets/img/photos', id + '.jpg')), id).toBe(true);
+    }
+  });
+});

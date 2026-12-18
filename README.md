@@ -21,6 +21,7 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 | 명령 | 하는 일 |
 |---|---|
 | `npm run assets:images` | `src/content/pictures.json` 목록의 낱말 그림을 받는다 |
+| `python scripts/fetch-photos.py` | `src/content/photos.json` 목록의 실물 사진(위키미디어 공용)을 받아 줄인다 (Pillow 필요) |
 | `npm run assets:fonts` | 글꼴을 받아 필요한 글자만 남긴다 (Python + `pip install fonttools brotli`) |
 | `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만든다 (윈도우 기본 목소리). 문장을 추가·수정한 뒤 실행 |
 | `npm run assets:icons` | 앱 아이콘 PNG를 만든다 |
