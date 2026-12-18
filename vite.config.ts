@@ -16,7 +16,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/*', 'fonts/*'],
       manifest: {
         name: '반짝 학교',
         short_name: '반짝 학교',
