@@ -214,3 +214,29 @@ test('옷장: 색깔은 부위마다 하나만, 간식을 주면 마음이 오�
   await expect(page.locator('.hearts-pill')).toContainText('2'); // 인어가 제일 좋아하는 딸기는 두 배
   await noOverflow(page);
 });
+
+test('맞힌 뒤 칭찬 말이 끝날 때까지 다음 문제로 넘어가지 않는다', async ({ page }) => {
+  // 소리 하나가 2.5초 걸리는 것처럼 흉내 낸다 (이름을 부르는 칭찬처럼 긴 말)
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      const el = this;
+      el.onerror = null; // 테스트 브라우저는 mp3를 못 틀어 바로 오류로 끝나므로 막는다
+      el.removeAttribute('src');
+      setTimeout(() => el.onended?.(new Event('ended')), 2500);
+      return Promise.resolve();
+    };
+    // 기기 목소리도 2.5초 걸리는 것처럼
+    if (window.speechSynthesis) {
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { setTimeout(() => u.onend?.(new Event('end') as SpeechSynthesisEvent), 2500); };
+    }
+  });
+  await setup(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await page.getByRole('button', { name: /놀이 고르기/ }).click();
+  await page.getByRole('button', { name: /세어 보기/ }).click();
+  await page.waitForTimeout(3000); // 문제 안내가 끝나기를
+  await page.locator('[data-answer]').click({ force: true });
+  await page.waitForTimeout(1900); // 예전에는 1.5초 만에 넘어가 칭찬이 끊겼다
+  await expect(page.locator('.dots i.d')).toHaveCount(0);
+  await expect(page.locator('.dots i.d')).toHaveCount(1, { timeout: 5000 });
+});

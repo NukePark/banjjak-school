@@ -160,6 +160,7 @@ let speakToken = 0;
 /** 지금 말하는 것을 멈춘다 */
 export function hush() {
   speakToken++;
+  speaking = false;
   try {
     el?.pause();
   } catch {
@@ -176,6 +177,34 @@ export function hush() {
 export async function say(...parts: Part[]): Promise<void> {
   hush();
   const token = speakToken;
+  speaking = true;
+  try {
+    await sayParts(parts, token);
+  } finally {
+    if (token === speakToken) speaking = false;
+  }
+}
+
+/** 지금 무언가 말하고 있는가 */
+let speaking = false;
+export const isSpeaking = () => speaking;
+
+/**
+ * 말이 끝날 때까지 기다린다 (최대 maxMs). 다음 문제로 넘어가기 전에 써서
+ * 칭찬("○○야, 최고야!")이 다음 문제 안내에 끊기지 않게 한다.
+ */
+export function whenQuiet(maxMs = 4500): Promise<void> {
+  return new Promise((resolve) => {
+    const until = Date.now() + maxMs;
+    const check = () => {
+      if (!speaking || Date.now() >= until) resolve();
+      else setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+async function sayParts(parts: Part[], token: number) {
   const useClips = state.value.settings.voice === 'clips';
   for (const p of parts) {
     if (token !== speakToken) return;

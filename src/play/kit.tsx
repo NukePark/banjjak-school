@@ -1,7 +1,7 @@
 // 놀이 공통 틀: 한 판(Round), 고르기(ChoiceQ), 말하기(SpeakQ), 쓰기(WriteQ), 카드 넘기기(Cards)
 import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { say, sfx, tts, hush, type Part } from '../core/audio';
+import { say, sfx, tts, hush, whenQuiet, type Part } from '../core/audio';
 import { addStars, recordAnswer, recordPlay, state, childName } from '../core/store';
 import { callName } from '../core/korean';
 import { pick } from '../core/random';
@@ -93,7 +93,8 @@ export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFi
       setGot((g) => g + 1);
       addStars(1);
     }
-    setTimeout(() => setI((x) => x + 1), ok ? 1500 : 1000);
+    // 잠깐 쉬고, 칭찬·정답 알려 주기 말이 끝나면 다음 문제로
+    setTimeout(() => whenQuiet().then(() => setI((x) => x + 1)), ok ? 1500 : 1000);
   };
   // 한 문제 화면은 한 번만 만든다 (별 수가 바뀌어 다시 그려져도 보기가 섞이지 않게)
   const node = useMemo(() => (finished ? null : render(qs[i], done)), [i]);
