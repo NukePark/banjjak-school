@@ -1,18 +1,43 @@
-// 소리: 미리 만든 음성 파일(public/audio)을 틀고, 없으면 기기 목소리(speechSynthesis)로 읽는다.
+// 소리: 미리 만든 음성 파일을 틀고, 없으면 기기 목소리(speechSynthesis)로 읽는다.
+// 음성 파일은 묶음(public/packs/audio-<묶음>.bin)으로 들어 있어서, 묶음을 읽어 두고 필요한 부분만 잘라 튼다.
 // 효과음은 Web Audio로 직접 만든다.
 import manifest from '../content/audio-manifest.json';
 import { clipId, type Lang } from './hash';
 import { state } from './store';
 
-const clips = new Set<string>(manifest.clips);
+const clipGroup = manifest.clips as Record<string, string>;
 const base = import.meta.env.BASE_URL;
+
+type Pack = { buf: ArrayBuffer; idx: Record<string, [number, number]> };
+const packs = new Map<string, Promise<Pack | null>>();
+function loadPack(g: string): Promise<Pack | null> {
+  let p = packs.get(g);
+  if (!p) {
+    p = Promise.all([
+      fetch(`${base}packs/audio-${g}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
+      fetch(`${base}packs/audio-${g}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+    ])
+      .then(([buf, idx]) => ({ buf, idx }))
+      .catch((e) => {
+        console.warn('음성 묶음을 못 읽음', g, e);
+        packs.delete(g);
+        return null;
+      });
+    packs.set(g, p);
+  }
+  return p;
+}
+/** 앱을 켤 때 음성 묶음을 미리 읽어 둔다 (첫 말이 늦지 않게) */
+export function preloadVoice() {
+  for (const g of new Set(Object.values(clipGroup))) loadPack(g);
+}
 
 /** 말 조각: 문자열 = 한국어 문장, {en} = 영어, {tts} = 항상 기기 목소리 (아이 이름처럼 파일이 없는 말) */
 export type Part = string | { en: string } | { tts: string; lang?: Lang };
 export const en = (text: string): Part => ({ en: text });
 export const tts = (text: string): Part => ({ tts: text });
 
-export const hasClip = (lang: Lang, text: string) => clips.has(clipId(lang, text));
+export const hasClip = (lang: Lang, text: string) => clipId(lang, text) in clipGroup;
 
 /* ---------- 음성 파일 재생 ---------- */
 
@@ -49,9 +74,16 @@ export function unlockAudio() {
   }
 }
 
-function playClip(id: string, token: number): Promise<void> {
+let lastUrl = '';
+async function playClip(id: string, token: number): Promise<boolean> {
+  const pack = await loadPack(clipGroup[id]);
+  const pos = pack?.idx[id];
+  if (!pack || !pos) return false;
+  if (token !== speakToken) return true;
+  const url = URL.createObjectURL(new Blob([new Uint8Array(pack.buf, pos[0], pos[1])], { type: 'audio/mpeg' }));
+  if (lastUrl) URL.revokeObjectURL(lastUrl);
+  lastUrl = url;
   return new Promise((resolve) => {
-    if (token !== speakToken) return resolve();
     const a = audioEl();
     let fin = false;
     const done = () => {
@@ -59,12 +91,12 @@ function playClip(id: string, token: number): Promise<void> {
       fin = true;
       a.onended = a.onerror = a.onpause = null;
       clearTimeout(guard);
-      resolve();
+      resolve(true);
     };
     a.onended = done;
     a.onerror = done;
     a.onpause = done;
-    a.src = `${base}audio/${id}.mp3`;
+    a.src = url;
     a.playbackRate = Math.max(0.6, Math.min(1.3, state.value.settings.rate / 0.9));
     const guard = setTimeout(done, 8000);
     a.play().catch(done);
@@ -153,9 +185,9 @@ export async function say(...parts: Part[]): Promise<void> {
     else { lang = p.lang ?? 'ko'; text = p.tts; forceTts = true; }
     if (!text) continue;
     const id = clipId(lang, text);
-    if (!forceTts && useClips && clips.has(id)) await playClip(id, token);
-    else {
-      if (import.meta.env.DEV && !forceTts && !clips.has(id)) console.warn('[음성 파일 없음]', lang, text);
+    const played = !forceTts && useClips && id in clipGroup && (await playClip(id, token));
+    if (!played) {
+      if (import.meta.env.DEV && !forceTts && !(id in clipGroup)) console.warn('[음성 파일 없음]', lang, text);
       await synth(text, lang, token);
     }
   }

@@ -1,4 +1,5 @@
-// 음성 파일 만들기: src/content/catalog.ts 의 문장 → public/audio/<id>.mp3 + src/content/audio-manifest.json
+// 음성 파일 만들기: src/content/catalog.ts 의 문장 → assets/audio/<id>.mp3 + src/content/audio-manifest.json
+// (앱에는 빌드할 때 scripts/pack-assets.ts 가 묶음 파일로 합쳐 넣는다)
 // 실행: npm run assets:audio   (윈도우 기본 목소리 사용. 이미 있는 파일은 건너뜀. 전부 새로 만들려면 --all)
 // 목소리를 바꾸려면 scripts/tts-windows.ps1 대신 다른 생성기를 붙이고 --all 로 다시 만들면 된다.
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ import { speechCatalog } from '../src/content/catalog';
 import { clipId } from '../src/core/hash';
 
 const root = path.resolve(import.meta.dirname, '..');
-const outDir = path.join(root, 'public/audio');
+const outDir = path.join(root, 'assets/audio');
 const wavDir = path.join(root, '.cache/wav');
 const manifestPath = path.join(root, 'src/content/audio-manifest.json');
 fs.mkdirSync(outDir, { recursive: true });
@@ -39,7 +40,9 @@ if (todo.length) {
 for (const f of fs.readdirSync(outDir)) {
   if (f.endsWith('.mp3') && !ids.has(f.slice(0, -4))) fs.unlinkSync(path.join(outDir, f));
 }
-fs.writeFileSync(manifestPath, JSON.stringify({ voice: 'windows-heami-zira', clips: [...ids].sort() }) + '\n');
+const clips: Record<string, string> = {};
+for (const e of [...entries].sort((a, b) => (a.id < b.id ? -1 : 1))) clips[e.id] = e.group;
+fs.writeFileSync(manifestPath, JSON.stringify({ voice: 'windows-heami-zira', clips }) + '\n');
 const bytes = fs.readdirSync(outDir).reduce((s, f) => s + fs.statSync(path.join(outDir, f)).size, 0);
 console.log(`완료: ${ids.size}개, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 

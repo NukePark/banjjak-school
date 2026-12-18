@@ -14,10 +14,10 @@ const root = path.resolve(import.meta.dirname, '../..');
 
 describe('음성 파일', () => {
   it('목록의 모든 문장에 mp3가 있다 (없으면 npm run assets:audio)', () => {
-    const have = new Set(manifest.clips);
+    const have = new Set(Object.keys(manifest.clips));
     const missing = speechCatalog().filter((e) => !have.has(clipId(e.lang, e.text)));
     expect(missing.map((m) => m.text)).toEqual([]);
-    for (const id of manifest.clips) expect(fs.existsSync(path.join(root, 'public/audio', id + '.mp3'))).toBe(true);
+    for (const id of Object.keys(manifest.clips)) expect(fs.existsSync(path.join(root, 'assets/audio', id + '.mp3'))).toBe(true);
   });
   it('코드에서 say()에 문장을 직접 쓰지 않는다 (LINES에 넣기)', () => {
     const files: string[] = [];
@@ -41,7 +41,7 @@ describe('그림 파일', () => {
     ]);
     for (const id of used) {
       expect(pictures, id).toHaveProperty(id);
-      expect(fs.existsSync(path.join(root, 'public/img/words', id + '.svg')), id).toBe(true);
+      expect(fs.existsSync(path.join(root, 'assets/img/words', id + '.svg')), id).toBe(true);
     }
   });
 });

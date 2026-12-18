@@ -1,11 +1,12 @@
-// 낱말 그림 받기: src/content/pictures.json 의 목록을 Microsoft Fluent Emoji(Color, MIT)에서 받아 public/img/words/<id>.svg 로 저장.
+// 낱말 그림 받기: src/content/pictures.json 의 목록을 Microsoft Fluent Emoji(Color, MIT)에서 받아 assets/img/words/<id>.svg 로 저장.
+// (앱에는 빌드할 때 scripts/pack-assets.ts 가 묶음 파일 하나로 합쳐 넣는다)
 // 실행: npm run assets:images   (이미 받은 파일은 건너뜀. 다시 받으려면 파일을 지우고 실행)
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const list = JSON.parse(fs.readFileSync(path.join(root, 'src/content/pictures.json'), 'utf8'));
-const out = path.join(root, 'public/img/words');
+const out = path.join(root, 'assets/img/words');
 fs.mkdirSync(out, { recursive: true });
 const BASE = 'https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/';
 

@@ -24,9 +24,12 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 | `npm run assets:fonts` | 글꼴을 받아 필요한 글자만 남긴다 (Python + `pip install fonttools brotli`) |
 | `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만든다 (윈도우 기본 목소리). 문장을 추가·수정한 뒤 실행 |
 | `npm run assets:icons` | 앱 아이콘 PNG를 만든다 |
+| `npm run assets:pack` | 음성·그림을 묶음 파일(`public/packs/`)로 합친다. `dev`·`build` 때 자동 실행 |
 
 앱이 말하는 문장은 `src/content/lines.ts`에 모으고, 데이터에서 나오는 말(숫자, 낱말 등)은 `src/content/catalog.ts`가 자동으로 모은다.
 음성 파일이 없는 문장은 기기 목소리로 읽는다.
+
+자료 원본은 `assets/`(음성 mp3, 낱말 그림 svg)에 두고, 앱에는 묶음 파일로 넣는다. 작은 파일 수천 개를 서비스 워커가 하나씩 받으면 오프라인 설치에 몇 분이 걸리기 때문이다.
 
 ## 구조
 

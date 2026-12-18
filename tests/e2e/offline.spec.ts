@@ -15,7 +15,7 @@ test('인터넷 없이 다시 열어도 동작한다', async ({ page, context, b
     let n = 0;
     for (const k of names) n += (await (await caches.open(k)).keys()).length;
     return n;
-  }), { timeout: 60_000 }).toBeGreaterThan(1500);
+  }), { timeout: 60_000 }).toBeGreaterThan(20);
 
   await context.setOffline(true);
   await page.reload();
@@ -25,11 +25,12 @@ test('인터넷 없이 다시 열어도 동작한다', async ({ page, context, b
   await page.getByRole('button', { name: /자음 배우기/ }).click();
   // 그림이 실제로 그려졌는지
   await expect.poll(() => page.locator('.pic').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-  // 음성 파일을 오프라인에서 받을 수 있는지 (몇 개만)
-  const ok = await page.evaluate(async (ids) => {
-    const r = await Promise.all(ids.map((id) => fetch(`/audio/${id}.mp3`).then((x) => x.ok && x.headers.get('content-type')?.includes('audio')).catch(() => false)));
+  // 음성 묶음을 오프라인에서 모두 받을 수 있는지
+  const groups = [...new Set(Object.values(manifest.clips as Record<string, string>))];
+  const ok = await page.evaluate(async (gs) => {
+    const r = await Promise.all(gs.flatMap((g) => [`/packs/audio-${g}.bin`, `/packs/audio-${g}.json`]).map((u) => fetch(u).then((x) => x.ok).catch(() => false)));
     return r.every(Boolean);
-  }, [manifest.clips[0], manifest.clips[700], manifest.clips[manifest.clips.length - 1]]);
+  }, groups);
   expect(ok).toBe(true);
   // 글꼴도
   expect(await page.evaluate(() => document.fonts.check('20px Jua'))).toBe(true);

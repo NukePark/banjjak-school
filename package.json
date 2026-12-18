@@ -4,13 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "tsx scripts/pack-assets.ts",
     "dev": "vite --host",
+    "prebuild": "tsx scripts/pack-assets.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "assets:images": "node scripts/fetch-images.mjs",
     "assets:fonts": "python scripts/build-fonts.py",
     "assets:audio": "tsx scripts/gen-audio.ts",
+    "assets:pack": "tsx scripts/pack-assets.ts",
     "assets:icons": "node scripts/make-icons.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"

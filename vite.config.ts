@@ -35,9 +35,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // 그림·소리·글꼴까지 전부 미리 받아 둔다 (오프라인)
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,webmanifest}'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // 그림·소리·글꼴까지 전부 미리 받아 둔다 (오프라인). 소리·그림은 묶음 파일(packs/)이라 파일 수가 적다
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,json,bin,txt}'],
+        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
       },

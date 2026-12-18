@@ -9,3 +9,4 @@ banjjak-starter.zip
 test-results/
 playwright-report/
 *.local
+public/packs/

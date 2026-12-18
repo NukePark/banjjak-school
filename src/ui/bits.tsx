@@ -1,12 +1,29 @@
 // 작은 공통 부품
 import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
 import { closeModal } from './router';
 
 const base = import.meta.env.BASE_URL;
 
-/** 낱말 그림 (public/img/words) */
+/** 낱말 그림 묶음(public/packs/words.json)을 읽어 그림마다 주소를 만들어 둔다 */
+const picUrls = signal<Record<string, string>>({});
+export async function loadPictures() {
+  try {
+    const r = await fetch(`${base}packs/words.json`);
+    const svgs: Record<string, string> = await r.json();
+    const urls: Record<string, string> = {};
+    for (const [id, svg] of Object.entries(svgs)) urls[id] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    picUrls.value = urls;
+  } catch (e) {
+    console.warn('그림 묶음을 못 읽음', e);
+  }
+}
+
+/** 낱말 그림 */
 export function Pic({ id, size = 'md', alt = '' }: { id: string; size?: 'sm' | 'md' | 'lg' | 'xl'; alt?: string }) {
-  return <img class={`pic pic-${size}`} src={`${base}img/words/${id}.svg`} alt={alt} draggable={false} />;
+  const src = picUrls.value[id];
+  if (!src) return <span class={`pic pic-${size}`} role="img" aria-label={alt} />;
+  return <img class={`pic pic-${size}`} src={src} alt={alt} draggable={false} />;
 }
 
 export const IconSpeaker = () => (

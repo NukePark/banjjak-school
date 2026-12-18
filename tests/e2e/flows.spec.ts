@@ -153,3 +153,24 @@ test('부모 설정: 이름 바꾸기가 바로 반영된다', async ({ page }) 
   await page.getByRole('button', { name: '닫기' }).last().click();
   await expect(page.locator('header h1')).toHaveText('지우의 반짝 학교');
 });
+
+test('읽어 주는 소리가 음성 묶음에서 재생된다 (기기 목소리로 넘어가지 않음)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __played: string[]; __synth: string[] };
+    w.__played = [];
+    w.__synth = [];
+    const orig = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.startsWith('blob:')) w.__played.push(this.src);
+      return orig.call(this).catch(() => {});
+    };
+    if (window.speechSynthesis) {
+      const s = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = (u: SpeechSynthesisUtterance) => { w.__synth.push(u.text); s(u); };
+    }
+  });
+  await setup(page);
+  await page.getByRole('button', { name: /숫자 나라/ }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __played: string[] }).__played.length)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { __synth: string[] }).__synth)).toEqual([]);
+});

@@ -8,25 +8,30 @@ import { CONSONANTS, VOWELS, FIRST_SOUNDS, KOREAN_WORDS, syllable } from './hang
 import { ALPHABET, ENGLISH_WORDS } from './english';
 import { CHARACTERS, charGreeting } from '../characters';
 
-export interface CatalogEntry { lang: Lang; text: string }
+/** 음성 묶음 파일 단위: 안내 문장 / 숫자 / 한글 낱말 / 영어 */
+export type AudioGroup = 'lines' | 'num' | 'ko' | 'en';
+export interface CatalogEntry { lang: Lang; text: string; group: AudioGroup }
 
 /** 영어 알파벳 한 글자 읽기 ("A.") */
 export const letterSpeech = (L: string) => L.toUpperCase() + '.';
 
 export function speechCatalog(): CatalogEntry[] {
-  const ko = new Set<string>();
-  const en = new Set<string>();
-  Object.values(LINES).forEach((t) => ko.add(t));
-  PRAISE.forEach((t) => ko.add(t));
-  for (let n = 1; n <= STARS_RANGE; n++) ko.add(starsCollected(n));
-  for (let n = 0; n <= 999; n++) ko.add(sino(n));
-  for (let n = 1; n <= 99; n++) ko.add(native(n));
-  for (const j of [...CONSONANTS, ...VOWELS]) { ko.add(j.name); ko.add(j.word); }
-  CONSONANTS.forEach((_, c) => VOWELS.forEach((_, v) => ko.add(syllable(c, v))));
-  FIRST_SOUNDS.forEach((f) => ko.add(f.word));
-  KOREAN_WORDS.forEach((w) => ko.add(w.word));
-  CHARACTERS.forEach((c) => ko.add(charGreeting(c)));
-  ALPHABET.forEach((a) => { en.add(letterSpeech(a.L)); en.add(a.word); });
-  ENGLISH_WORDS.forEach((w) => en.add(w.word));
-  return [...[...ko].map((text) => ({ lang: 'ko' as const, text })), ...[...en].map((text) => ({ lang: 'en' as const, text }))];
+  const out = new Map<string, CatalogEntry>();
+  const add = (group: AudioGroup, text: string, lang: Lang = 'ko') => {
+    const k = lang + '|' + text;
+    if (!out.has(k)) out.set(k, { lang, text, group });
+  };
+  Object.values(LINES).forEach((t) => add('lines', t));
+  PRAISE.forEach((t) => add('lines', t));
+  for (let n = 1; n <= STARS_RANGE; n++) add('lines', starsCollected(n));
+  CHARACTERS.forEach((c) => add('lines', charGreeting(c)));
+  for (let n = 0; n <= 999; n++) add('num', sino(n));
+  for (let n = 1; n <= 99; n++) add('num', native(n));
+  for (const j of [...CONSONANTS, ...VOWELS]) { add('ko', j.name); add('ko', j.word); }
+  CONSONANTS.forEach((_, c) => VOWELS.forEach((_, v) => add('ko', syllable(c, v))));
+  FIRST_SOUNDS.forEach((f) => add('ko', f.word));
+  KOREAN_WORDS.forEach((w) => add('ko', w.word));
+  ALPHABET.forEach((a) => { add('en', letterSpeech(a.L), 'en'); add('en', a.word, 'en'); });
+  ENGLISH_WORDS.forEach((w) => add('en', w.word, 'en'));
+  return [...out.values()];
 }
