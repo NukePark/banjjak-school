@@ -23,12 +23,12 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 | `npm run assets:images` | `src/content/pictures.json` 목록의 낱말 그림을 받는다 |
 | `python scripts/fetch-photos.py` | `src/content/photos.json` 목록의 실물 사진(위키미디어 공용)을 받아 줄인다 (Pillow 필요) |
 | `npm run assets:fonts` | 글꼴을 받아 필요한 글자만 남긴다 (Python + `pip install fonttools brotli`) |
-| `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만든다 (윈도우 기본 목소리). 문장을 추가·수정한 뒤 실행 |
+| `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만들고 소리 크기를 똑같이 맞춘다 (윈도우 기본 목소리). 문장을 추가·수정한 뒤 실행 |
 | `npm run assets:icons` | 앱 아이콘 PNG를 만든다 |
 | `npm run assets:pack` | 음성·그림을 묶음 파일(`public/packs/`)로 합친다. `dev`·`build` 때 자동 실행 |
 
 앱이 말하는 문장은 `src/content/lines.ts`에 모으고, 데이터에서 나오는 말(숫자, 낱말 등)은 `src/content/catalog.ts`가 자동으로 모은다.
-음성 파일이 없는 문장은 기기 목소리로 읽는다.
+음성 파일이 없는 조각이 하나라도 있으면 그 말 전체를 기기 목소리로 읽는다(목소리가 섞이지 않게).
 
 자료 원본은 `assets/`(음성 mp3, 낱말 그림 svg)에 두고, 앱에는 묶음 파일로 넣는다. 작은 파일 수천 개를 서비스 워커가 하나씩 받으면 오프라인 설치에 몇 분이 걸리기 때문이다.
 
@@ -40,6 +40,7 @@ src/
   content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳), 읽어 줄 문장
   characters/  캐릭터와 꾸미기 아이템
   play/        놀이 공통 틀(kit.tsx)과 나라별 놀이, 쓰기판
+  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·마음 단계). 물건 목록은 data.ts
   screens/     첫 화면, 옷장, 부모 설정, 처음 실행
 tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
 scripts/       자료 만드는 스크립트

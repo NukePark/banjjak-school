@@ -1,9 +1,10 @@
 // 한글 나라: 놀이 8가지 (v1에서 옮김)
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { say, sfx, tts } from '../core/audio';
-import { callName, soundsLike } from '../core/korean';
+import { say, sfx } from '../core/audio';
+import { nameCall } from '../core/name';
+import { soundsLike } from '../core/korean';
 import { pick, randInt, sample, shuffle } from '../core/random';
-import { addStars, childName, recordPlay, state } from '../core/store';
+import { addStars, recordPlay, state } from '../core/store';
 import { micTolerance } from '../core/listen';
 import { LINES } from '../content/lines';
 import { CONSONANTS, VOWELS, FIRST_SOUNDS, KOREAN_WORDS, syllable, type Jamo } from '../content/hangul';
@@ -157,7 +158,7 @@ export function KorPlay({ act }: { act: string }) {
         render={(gv, done) => (
           <WriteQ
             prompt={gv >= 0.3 ? '이름을 따라 써 봐!' : gv >= 0.12 ? '점선이 흐려졌어!' : '거의 혼자 써 봐!'}
-            speak={() => (gv >= 0.3 ? say(tts(callName(childName()) + ','), LINES.traceName) : say(gv >= 0.12 ? LINES.nameFading : LINES.nameAlone))}
+            speak={() => (gv >= 0.3 ? say(...nameCall(), LINES.traceName) : say(gv >= 0.12 ? LINES.nameFading : LINES.nameAlone))}
             chars={nm} guide={gv} mode="trace" done={done}
           />
         )}

@@ -1,5 +1,6 @@
 // 말하기 인식: 사파리의 webkitSpeechRecognition. 쓸 수 없거나 실패하면 false를 돌려
 // 화면이 "말하고 ⭕ 누르기"로 바뀌게 한다.
+import { setAudioSession } from './audio';
 import { state } from './store';
 
 type Rec = {
@@ -32,6 +33,7 @@ export function listenOnce(lang: 'ko-KR' | 'en-US'): Promise<string[] | null> {
       if (fin) return;
       fin = true;
       clearTimeout(guard);
+      setAudioSession('playback'); // 마이크 뒤에 말소리가 작아지지 않게
       resolve(v);
     };
     let r: Rec;
@@ -62,6 +64,7 @@ export function listenOnce(lang: 'ko-KR' | 'en-US'): Promise<string[] | null> {
       try { r.stop(); } catch { /* 없음 */ }
       setTimeout(() => end([]), 800);
     }, 8000);
+    setAudioSession('auto'); // 마이크를 쓰는 동안만
     try {
       r.start();
     } catch {

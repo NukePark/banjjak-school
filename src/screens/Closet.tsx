@@ -7,33 +7,15 @@ import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
 import { CHARACTERS, charById, charGreeting, colorById, iconValue, mouthOf, type CharDef } from '../characters';
 import { ACCESSORIES, COLORS, FOODS, PART_NAMES, SLOTS, colorItemId, type AccDef, type FoodDef, type Part, type Slot } from '../characters/items';
-import { BackButton, Dialog, Pic, StarIcon } from '../ui/bits';
+import { BackButton, Pic, StarIcon } from '../ui/bits';
+import { AccIcon, confirmBuy, notEnough } from '../ui/shop';
+import { HeartGift, HeartsPill } from '../village/hearts';
 import { CharacterView } from '../ui/CharacterView';
 import { PartIcon } from '../ui/PartIcon';
-import { closeModal, goHome, openModal } from '../ui/router';
+import { goHome } from '../ui/router';
 import { confetti, toast } from '../ui/fx';
 
 type Tab = 'color' | Slot | 'food';
-
-function confirmBuy(preview: ComponentChildren, cost: number, line: string, yes: () => void) {
-  say(line);
-  openModal(
-    <Dialog>
-      <div class="buy-preview">{preview}</div>
-      <div class="buy-cost"><StarIcon size={34} /> {cost}</div>
-      <div class="row">
-        <button class="btn soft big-btn" aria-label="아니" onClick={closeModal}>✕</button>
-        <button class="btn go big-btn" aria-label="응!" onClick={() => { closeModal(); yes(); }}>⭕</button>
-      </div>
-    </Dialog>,
-  );
-}
-
-function notEnough(cost: number) {
-  sfx.soft();
-  toast(`별 ${cost}개가 필요해!`);
-  say(LINES.needMoreStars);
-}
 
 /** 아이템 칸 하나 */
 function Tile({ icon, label, worn, owned, cost, onClick, data }: { icon: ComponentChildren; label: string; worn?: boolean; owned: boolean; cost?: number; onClick: () => void; data?: string }) {
@@ -165,7 +147,8 @@ export function Closet() {
       <div class="closet">
         <div class={`scene world-${ch.world}`}>
           <CharacterView ch={ch.id} outfit={owned ? outfit : undefined} />
-          {owned && <div class="hearts-pill" aria-label={`마음 ${hearts}`}><Pic id="heart" size="sm" /> {hearts}</div>}
+          {owned && <HeartsPill hearts={hearts} />}
+          {owned && !feed && <HeartGift ch={ch.id} />}
           {feed && (
             <>
               <span key={feed.key} class="feed-fly" style={`--mx:${(mouth.x / 300) * 100}%;--my:${(mouth.y / 420) * 100}%`}><Pic id={feed.pic} size="md" /></span>
@@ -249,10 +232,4 @@ function MeetPanel({ ch, stars, onMeet }: { ch: CharDef; stars: number; onMeet: 
       <button class="btn go big-btn" onClick={onMeet}>{need ? `별 ${need}개 더 모으자` : '친구 만나기'}</button>
     </div>
   );
-}
-
-function AccIcon({ acc, size = 'md' }: { acc: AccDef; size?: 'md' | 'xl' }) {
-  if (acc.pic) return <Pic id={acc.pic} size={size} />;
-  const px = size === 'xl' ? 160 : 60;
-  return <svg viewBox="-60 -60 120 120" width={px} height={px} aria-hidden="true" dangerouslySetInnerHTML={{ __html: acc.draw! }} />;
 }

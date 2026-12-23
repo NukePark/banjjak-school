@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import './styles/app.css';
+import './styles/village.css';
 import { loadState } from './core/store';
 import { initPwa } from './core/pwa';
 import { preloadVoice } from './core/audio';

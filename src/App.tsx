@@ -8,6 +8,12 @@ import { Home } from './screens/Home';
 import { Closet } from './screens/Closet';
 import { FirstRun } from './screens/FirstRun';
 import { openParentGate } from './screens/Settings';
+import { Village } from './village/Village';
+import { Room } from './village/Room';
+import { Garden } from './village/Garden';
+import { Kitchen } from './village/Kitchen';
+import { Stickers } from './village/Stickers';
+import { Park } from './village/Park';
 import { NumPlay, NumWorld } from './play/numbers';
 import { KorPlay, KorWorld } from './play/hangul';
 import { EngPlay, EngWorld } from './play/english';
@@ -34,6 +40,15 @@ function Screen() {
   switch (r.name) {
     case 'home': return <Home />;
     case 'closet': return <Closet />;
+    case 'village': return <Village />;
+    case 'place':
+      switch (r.place) {
+        case 'room': return <Room />;
+        case 'garden': return <Garden />;
+        case 'kitchen': return <Kitchen />;
+        case 'stickers': return <Stickers />;
+        case 'park': return <Park />;
+      }
     case 'world':
       return r.world === 'num' ? <NumWorld /> : r.world === 'kor' ? <KorWorld /> : <EngWorld />;
     case 'play':
@@ -45,9 +60,12 @@ function Screen() {
 
 export function App() {
   useEffect(() => {
-    const u = () => unlockAudio();
-    addEventListener('pointerdown', u, { once: true, capture: true });
-    return () => removeEventListener('pointerdown', u, { capture: true });
+    // 아이패드는 손을 "뗄 때"부터 소리를 허락하기도 한다 → 허락될 때까지 터치마다 다시
+    const evs = ['pointerdown', 'pointerup', 'click'] as const;
+    const off = () => evs.forEach((e) => removeEventListener(e, u, { capture: true }));
+    const u = () => { unlockAudio().then((ok) => ok && off()); };
+    evs.forEach((e) => addEventListener(e, u, { capture: true }));
+    return off;
   }, []);
 
   if (!state.value.setupDone) return <FirstRun />;

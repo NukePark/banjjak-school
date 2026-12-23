@@ -11,7 +11,7 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173/', locale: 'ko-KR', hasTouch: true },
+  use: { baseURL: 'http://localhost:4173/', locale: 'ko-KR', hasTouch: true, actionTimeout: 15_000 },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true },
   projects: [
     ipad('ipad-landscape-1024', 1024, 768),

@@ -44,7 +44,33 @@ export interface State {
   days: Record<string, { plays: number; stars: number }>;
   /** 모험 지도 (키: 'num-3' = 숫자 나라 3단계) */
   maps: Record<string, AdventureMap>;
+
+  /* ----- 친구 마을 ----- */
+  /** 사 두고 아직 안 놓은 방 물건 수 */
+  bag: Record<string, number>;
+  /** 친구마다 방·마당 꾸민 것 */
+  homes: Record<string, Partial<Record<SpaceKind, Space>>>;
+  /** 정원: 밭 칸 (비었으면 null) */
+  plots: (Plot | null)[];
+  /** 부엌 재료 (정원에서 딴 것) */
+  pantry: Record<string, number>;
+  /** 요리마다 만든 횟수 */
+  cooked: Record<string, number>;
+  /** 모은 스티커 id */
+  stickers: string[];
+  /** 놀이 기구마다 넣은 별 (값만큼 차면 완성) */
+  park: Record<string, number>;
+  /** 친구마다 선물을 받은 마음 단계 */
+  heartLv: Record<string, number>;
+  /** 오늘의 선물(공짜 스티커)을 받은 날짜 */
+  giftDay: string;
 }
+
+export type SpaceKind = 'room' | 'yard';
+/** 놓은 물건 하나: x, y는 화면 안 위치(%), s는 크기 배율, f는 좌우 뒤집기 */
+export interface Placed { k: number; id: string; x: number; y: number; s: number; f?: boolean }
+export interface Space { wall?: string; floor?: string; me?: { x: number; y: number }; items: Placed[] }
+export interface Plot { seed: string; grow: number }
 
 export interface AdventureMap {
   /** 칸마다 놀이 id. 마지막 칸은 보물 상자(자물쇠) */
@@ -80,6 +106,15 @@ export function defaults(): State {
     stats: {},
     days: {},
     maps: {},
+    bag: {},
+    homes: {},
+    plots: Array(6).fill(null),
+    pantry: {},
+    cooked: {},
+    stickers: [],
+    park: {},
+    heartLv: {},
+    giftDay: '',
   };
 }
 
@@ -102,6 +137,15 @@ export function normalizeState(raw: unknown): State {
     stats: { ...(o.stats ?? {}) },
     days: { ...(o.days ?? {}) },
     maps: { ...(o.maps ?? {}) },
+    bag: { ...(o.bag ?? {}) },
+    homes: { ...(o.homes ?? {}) },
+    plots: Array.isArray(o.plots) && o.plots.length >= d.plots.length ? o.plots : d.plots,
+    pantry: { ...(o.pantry ?? {}) },
+    cooked: { ...(o.cooked ?? {}) },
+    stickers: Array.isArray(o.stickers) ? [...new Set(o.stickers)] : [],
+    park: { ...(o.park ?? {}) },
+    heartLv: { ...(o.heartLv ?? {}) },
+    giftDay: typeof o.giftDay === 'string' ? o.giftDay : '',
   };
 }
 
@@ -188,12 +232,13 @@ export function addStars(n: number) {
   starBump.value++;
 }
 
-/** 놀이 하나를 끝냈을 때 */
+/** 놀이 하나를 끝냈을 때 (정원의 식물도 한 칸씩 자란다) */
 export function recordPlay(key: string) {
   mutate((s) => {
     s.done[key] = (s.done[key] || 0) + 1;
     const t = (s.days[today()] ??= { plays: 0, stars: 0 });
     t.plays++;
+    for (const p of s.plots) if (p) p.grow++;
   });
 }
 

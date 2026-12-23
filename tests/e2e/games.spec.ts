@@ -133,8 +133,9 @@ test('모험 지도: 1단계 지도를 보물 상자까지 끝내면 별을 받�
   expect(await page.locator('.node').evaluateAll((els) => els.map((e) => e.getAttribute('data-game')))).toEqual(games2);
 });
 
-for (const lvName of ['1단계', '3단계', '6단계']) {
-  test(`놀이 고르기: ${lvName}의 모든 숫자 놀이를 끝까지`, async ({ page }) => {
+// 오래 걸려서 단계마다 놀이를 반씩 나눠 동시에 돌린다 (둘을 합치면 모든 놀이)
+for (const lvName of ['1단계', '3단계', '6단계']) for (const half of [0, 1]) {
+  test(`놀이 고르기: ${lvName}의 모든 숫자 놀이를 끝까지 (${half + 1}/2)`, async ({ page }) => {
     await setup(page);
     if (lvName === '6단계') {
       await page.getByRole('button', { name: '부모 설정' }).click();
@@ -150,7 +151,7 @@ for (const lvName of ['1단계', '3단계', '6단계']) {
     await page.getByRole('button', { name: /놀이 고르기/ }).click();
     const titles = await page.locator('.act b').allTextContents();
     expect(titles.length).toBeGreaterThanOrEqual(10); // 단계마다 놀이 10가지 이상
-    for (const t of titles) {
+    for (const t of titles.filter((_, i) => i % 2 === half)) {
       if (['보고 말하기', '따라 쓰기', '듣고 쓰기', '배우기'].includes(t)) continue; // 말하기·쓰기·카드는 다른 테스트에서
       await page.locator('.act', { hasText: t }).click();
       await solveGame(page);

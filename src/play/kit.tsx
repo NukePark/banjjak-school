@@ -1,7 +1,8 @@
 // 놀이 공통 틀: 한 판(Round), 고르기(ChoiceQ), 말하기(SpeakQ), 쓰기(WriteQ), 카드 넘기기(Cards)
 import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { say, sfx, tts, hush, whenQuiet, type Part } from '../core/audio';
+import { say, sfx, hush, whenQuiet, type Part } from '../core/audio';
+import { nameCall } from '../core/name';
 import { addStars, recordAnswer, recordPlay, state, childName } from '../core/store';
 import { callName } from '../core/korean';
 import { pick } from '../core/random';
@@ -9,7 +10,8 @@ import { LINES, PRAISE, starsCollected, STARS_RANGE } from '../content/lines';
 import { listenOnce, micUsable } from '../core/listen';
 import { makePad, type Pad } from './writing/pad';
 import { confetti, toast } from '../ui/fx';
-import { BackButton, IconMic, IconSpeaker, SpeakerButton, StarIcon } from '../ui/bits';
+import { BackButton, IconMic, IconSpeaker, Pic, SpeakerButton, StarIcon } from '../ui/bits';
+import { seedById } from '../village/data';
 
 /** 문제 하나를 끝낼 때 부른다. ok = 결국 맞혔는가, first = 첫 시도에 맞혔는가 */
 export type Done = (ok: boolean, first?: boolean) => void;
@@ -17,7 +19,7 @@ export type Done = (ok: boolean, first?: boolean) => void;
 export function praise() {
   const p = pick(PRAISE);
   toast(p + ' ⭐+1');
-  if (Math.random() < 0.3 && state.value.profile.name) say(tts(callName(childName()) + ','), p);
+  if (Math.random() < 0.3) say(...nameCall(), p);
   else say(p);
 }
 
@@ -31,10 +33,17 @@ export function celebrate(playKey: string, gotStars: number, onFinish?: () => vo
   onFinish?.();
   sfx.win();
   confetti();
-  const parts: Part[] = [LINES.wow];
-  if (state.value.profile.name) parts.push(tts(callName(childName()) + ','));
+  const parts: Part[] = [LINES.wow, ...nameCall()];
   parts.push(total <= STARS_RANGE ? starsCollected(total) : LINES.greatJob);
   say(...parts);
+}
+
+/** 정원에 심은 게 있으면: 놀이 한 판에 한 칸 자란 것을 알려 준다 */
+function GardenNote() {
+  const plots = state.value.plots.filter((p) => p);
+  if (!plots.length) return null;
+  const ripe = plots.find((p) => p!.grow >= (seedById(p!.seed)?.need ?? 1));
+  return <div class="garden-note"><Pic id={ripe ? ripe.seed : 'seedling'} size="sm" />{ripe ? '정원에 다 자란 게 있어!' : '정원이 쑥쑥 자랐어!'}</div>;
 }
 
 /** 끝 화면. toMap이 있으면 모험 지도로 돌아가는 버튼 하나만 */
@@ -45,6 +54,7 @@ export function FinishScreen({ stars, back, again, toMap }: { stars: number; bac
         <div class="bigstar"><StarIcon size={150} /></div>
         <h2>별 {stars}개 모았어!</h2>
         <div class="sub">{callName(childName())}, 정말 잘했어</div>
+        <GardenNote />
         <div class="row">
           {toMap ? (
             <button class="btn go big-btn" onClick={toMap}>🗺️ 다음 칸으로!</button>

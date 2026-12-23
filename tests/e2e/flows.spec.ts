@@ -218,11 +218,14 @@ test('옷장: 색깔은 부위마다 하나만, 간식을 주면 마음이 오�
 test('맞힌 뒤 칭찬 말이 끝날 때까지 다음 문제로 넘어가지 않는다', async ({ page }) => {
   // 소리 하나가 2.5초 걸리는 것처럼 흉내 낸다 (이름을 부르는 칭찬처럼 긴 말)
   await page.addInitScript(() => {
+    // 테스트 브라우저는 mp3를 못 틀어 바로 오류가 나므로, 오류 신호는 막고 2.5초 뒤 '끝' 신호를 보낸다
+    const add = HTMLMediaElement.prototype.addEventListener;
+    HTMLMediaElement.prototype.addEventListener = function (this: HTMLMediaElement, type: string, ...rest: unknown[]) {
+      if (type !== 'error') (add as (...a: unknown[]) => void).call(this, type, ...rest);
+    } as typeof add;
     HTMLMediaElement.prototype.play = function () {
-      const el = this;
-      el.onerror = null; // 테스트 브라우저는 mp3를 못 틀어 바로 오류로 끝나므로 막는다
-      el.removeAttribute('src');
-      setTimeout(() => el.onended?.(new Event('ended')), 2500);
+      const src = this.src;
+      if (src.startsWith('blob:')) setTimeout(() => { if (this.src === src) this.dispatchEvent(new Event('ended')); }, 2500);
       return Promise.resolve();
     };
     // 기기 목소리도 2.5초 걸리는 것처럼

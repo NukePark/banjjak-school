@@ -38,6 +38,13 @@ const NT = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', 
 /** 고유어 수: 36 → 서른여섯 (1~99) */
 export const native = (n: number) => (n > 0 && n < 100 ? NT[Math.floor(n / 10)] + NO[n % 10] : '');
 
+/** 세는 말 앞에 붙는 고유어 수: 4 → 네 (네 개), 20 → 스무 (스무 개), 21 → 스물한. "넷 개"가 되지 않게 단위 앞에는 이걸 쓴다 */
+export function counter(n: number): string {
+  if (n === 20) return '스무';
+  const o = ['', '한', '두', '세', '네'][n % 10];
+  return o ? native(n - (n % 10)) + o : native(n);
+}
+
 /** 백·십·낱개 설명 */
 export function placeText(n: number): string {
   const h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10;

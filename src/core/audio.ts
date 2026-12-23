@@ -1,4 +1,4 @@
-// 소리: 미리 만든 음성 파일을 틀고, 없으면 기기 목소리(speechSynthesis)로 읽는다.
+// 소리: 미리 만든 음성 파일을 튼다. 부모 설정에서 "이 기기의 목소리"를 고르면 speechSynthesis로 읽는다.
 // 음성 파일은 묶음(public/packs/audio-<묶음>.bin)으로 들어 있어서, 묶음을 읽어 두고 필요한 부분만 잘라 튼다.
 // 효과음은 Web Audio로 직접 만든다.
 import manifest from '../content/audio-manifest.json';
@@ -32,14 +32,16 @@ export function preloadVoice() {
   for (const g of new Set(Object.values(clipGroup))) loadPack(g);
 }
 
-/** 말 조각: 문자열 = 한국어 문장, {en} = 영어, {tts} = 항상 기기 목소리 (아이 이름처럼 파일이 없는 말) */
-export type Part = string | { en: string } | { tts: string; lang?: Lang };
+/** 말 조각: 문자열 = 한국어 문장, {en} = 영어 */
+export type Part = string | { en: string };
 export const en = (text: string): Part => ({ en: text });
-export const tts = (text: string): Part => ({ tts: text });
 
 export const hasClip = (lang: Lang, text: string) => clipId(lang, text) in clipGroup;
 
 /* ---------- 음성 파일 재생 ---------- */
+
+/** mp3 묶음의 1초당 바이트 (gen-audio.ts의 40kbps 고정 비트레이트). 말 길이를 계산하는 데 쓴다 */
+const BYTES_PER_SEC = 5000;
 
 let el: HTMLAudioElement | null = null;
 function audioEl() {
@@ -52,54 +54,100 @@ function audioEl() {
   return el;
 }
 
+/**
+ * 아이패드 소리 방식 정하기(사파리 16.4+). 마이크를 쓰고 나면 아이패드가 "통화용" 소리로 바꿔 두어
+ * 그 뒤의 말이 작게 들린다. 마이크를 쓸 때만 'auto', 나머지는 늘 'playback'으로 되돌린다.
+ */
+export function setAudioSession(type: 'playback' | 'auto') {
+  try {
+    const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (s && s.type !== type) s.type = type;
+  } catch {
+    /* 없음 */
+  }
+}
+
 // 아이패드는 첫 터치 때 소리를 "허락"받아야 이후 자동 재생이 된다
 const SILENT =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
 let unlocked = false;
-export function unlockAudio() {
-  if (unlocked) return;
-  unlocked = true;
-  try {
-    const a = audioEl();
-    a.src = SILENT;
-    a.play().catch(() => (unlocked = false));
-  } catch {
-    unlocked = false;
-  }
+/** 소리 허락받기. 허락됐으면 true (허락될 때까지 터치마다 다시 부른다) */
+export async function unlockAudio(): Promise<boolean> {
+  if (unlocked) return true;
+  setAudioSession('playback');
   ctx();
   try {
     speechSynthesis.getVoices();
   } catch {
     /* 없음 */
   }
+  if (playing && el && !el.paused) return (unlocked = true); // 이미 소리가 나는 중이면 끊지 않는다
+  try {
+    const a = audioEl();
+    a.src = SILENT;
+    await a.play();
+    unlocked = true;
+  } catch (e) {
+    // 바로 다른 말이 시작돼 끊긴 것(AbortError)은 허락된 것과 같다
+    unlocked = (e as Error)?.name === 'AbortError' && !!playing;
+  }
+  return unlocked;
 }
 
-let lastUrl = '';
-async function playClip(id: string, token: number): Promise<boolean> {
-  const pack = await loadPack(clipGroup[id]);
-  const pos = pack?.idx[id];
-  if (!pack || !pos) return false;
+/** 지금 재생 중인 말. 멈출 때는 이 말의 것만 정리한다 */
+let playing: { stop: () => void } | null = null;
+
+/**
+ * 여러 조각을 하나로 이어 붙여 한 번에 튼다.
+ * (조각마다 따로 틀면 조각 사이에서 신호가 꼬여 뒤 조각—예: 자물쇠 번호—이 빠지는 일이 있었다)
+ */
+async function playClips(ids: string[], token: number): Promise<boolean> {
+  const bytes: Uint8Array<ArrayBuffer>[] = [];
+  for (const id of ids) {
+    const pack = await loadPack(clipGroup[id]);
+    const pos = pack?.idx[id];
+    if (!pack || !pos) return false;
+    bytes.push(new Uint8Array(pack.buf, pos[0], pos[1]));
+  }
   if (token !== speakToken) return true;
-  const url = URL.createObjectURL(new Blob([new Uint8Array(pack.buf, pos[0], pos[1])], { type: 'audio/mpeg' }));
-  if (lastUrl) URL.revokeObjectURL(lastUrl);
-  lastUrl = url;
+  const rate = Math.max(0.6, Math.min(1.3, state.value.settings.rate / 0.9));
+  const seconds = bytes.reduce((n, b) => n + b.length, 0) / BYTES_PER_SEC / rate;
+  const url = URL.createObjectURL(new Blob(bytes, { type: 'audio/mpeg' }));
   return new Promise((resolve) => {
     const a = audioEl();
     let fin = false;
-    const done = () => {
+    const finish = () => {
       if (fin) return;
       fin = true;
-      a.onended = a.onerror = a.onpause = null;
       clearTimeout(guard);
+      a.removeEventListener('ended', onEnded);
+      a.removeEventListener('error', onError);
+      a.removeEventListener('pause', onPause);
+      if (playing === me) playing = null;
+      URL.revokeObjectURL(url);
       resolve(true);
     };
-    a.onended = done;
-    a.onerror = done;
-    a.onpause = done;
+    // 이 말이 걸린 동안의 신호만 본다 (앞서 끊은 말의 늦은 신호는 무시)
+    const mine = () => a.src === url;
+    const onEnded = () => { if (mine()) finish(); };
+    const onError = () => { if (mine()) finish(); };
+    // 전화·시리 등으로 아이패드가 멈춘 경우: 잠시 뒤에도 멈춰 있으면 끝난 것으로
+    const onPause = () => setTimeout(() => { if (mine() && a.paused) finish(); }, 400);
+    const me = { stop: finish };
+    playing = me;
+    a.addEventListener('ended', onEnded);
+    a.addEventListener('error', onError);
+    a.addEventListener('pause', onPause);
+    // 끝났다는 신호가 안 와도 말 길이만큼 지나면 넘어간다
+    const guard = setTimeout(finish, seconds * 1000 + 2500);
     a.src = url;
-    a.playbackRate = Math.max(0.6, Math.min(1.3, state.value.settings.rate / 0.9));
-    const guard = setTimeout(done, 8000);
-    a.play().catch(done);
+    a.defaultPlaybackRate = rate;
+    a.playbackRate = rate;
+    a.play().catch(() => {
+      if (fin) return;
+      // 소리 방식이 막 바뀌는 중이면 한 번 실패할 수 있다 → 잠깐 뒤 한 번 더
+      setTimeout(() => { if (!fin && mine()) a.play().catch(finish); }, 150);
+    });
   });
 }
 
@@ -161,6 +209,7 @@ let speakToken = 0;
 export function hush() {
   speakToken++;
   speaking = false;
+  playing?.stop();
   try {
     el?.pause();
   } catch {
@@ -205,20 +254,17 @@ export function whenQuiet(maxMs = 4500): Promise<void> {
 }
 
 async function sayParts(parts: Part[], token: number) {
-  const useClips = state.value.settings.voice === 'clips';
-  for (const p of parts) {
+  const list = parts.map((p) => (typeof p === 'string' ? { lang: 'ko' as Lang, text: p } : { lang: 'en' as Lang, text: p.en })).filter((p) => p.text);
+  if (state.value.settings.voice === 'clips') {
+    // 문장 하나라도 파일이 없으면 전부 기기 목소리로 (한 번에 말하는 말은 늘 한 목소리로)
+    const ids = list.map((p) => clipId(p.lang, p.text));
+    const missing = list.filter((_, i) => !(ids[i] in clipGroup));
+    if (import.meta.env.DEV && missing.length) console.warn('[음성 파일 없음]', missing);
+    if (!missing.length && (!list.length || (await playClips(ids, token)))) return;
+  }
+  for (const p of list) {
     if (token !== speakToken) return;
-    let lang: Lang = 'ko', text: string, forceTts = false;
-    if (typeof p === 'string') text = p;
-    else if ('en' in p) { lang = 'en'; text = p.en; }
-    else { lang = p.lang ?? 'ko'; text = p.tts; forceTts = true; }
-    if (!text) continue;
-    const id = clipId(lang, text);
-    const played = !forceTts && useClips && id in clipGroup && (await playClip(id, token));
-    if (!played) {
-      if (import.meta.env.DEV && !forceTts && !(id in clipGroup)) console.warn('[음성 파일 없음]', lang, text);
-      await synth(text, lang, token);
-    }
+    await synth(p.text, p.lang, token);
   }
 }
 
@@ -259,4 +305,10 @@ export const sfx = {
   soft: () => tone([440, 392], 0.14, 'sine'),
   pop: () => tone([950], 0.06),
   win: () => tone([523, 659, 784, 1047, 1319], 0.11),
+  /** 놀이공원 짓기: 뚝딱뚝딱 */
+  hammer: () => tone([320, 480, 320, 480], 0.09, 'triangle'),
+  /** 놀이 기구 출발 가락 */
+  tune: () => tone([523, 659, 784, 659, 880, 784, 1047, 784, 880, 1047, 1175, 1319], 0.17),
+  /** 불꽃놀이 펑 (매번 다른 높이) */
+  boom: (k: number) => tone([[392, 784], [440, 880], [523, 1047], [587, 1175]][k % 4], 0.09, 'triangle'),
 };

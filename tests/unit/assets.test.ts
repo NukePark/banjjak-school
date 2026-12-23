@@ -10,6 +10,7 @@ import { CONSONANTS, VOWELS, FIRST_SOUNDS, KOREAN_WORDS } from '../../src/conten
 import { ALPHABET, ENGLISH_WORDS } from '../../src/content/english';
 import { ACCESSORIES, FOODS } from '../../src/characters/items';
 import { CHARACTERS } from '../../src/characters';
+import { villagePics } from '../../src/village/data';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -39,12 +40,24 @@ describe('그림 파일', () => {
       ...CONSONANTS.map((x) => x.pic), ...VOWELS.map((x) => x.pic), ...FIRST_SOUNDS.map((x) => x.pic),
       ...KOREAN_WORDS.map((x) => x.pic), ...ALPHABET.map((x) => x.pic), ...ENGLISH_WORDS.map((x) => x.pic),
       ...ACCESSORIES.filter((i) => i.pic).map((i) => i.pic!), ...FOODS.map((f) => f.pic),
-      ...CHARACTERS.flatMap((c) => c.fav),
+      ...CHARACTERS.flatMap((c) => c.fav), ...villagePics(),
     ]);
     for (const id of used) {
       expect(pictures, id).toHaveProperty(id);
       expect(fs.existsSync(path.join(root, 'assets/img/words', id + '.svg')), id).toBe(true);
     }
+  });
+});
+
+describe('화면에 직접 쓴 그림', () => {
+  it('<Pic id="…">의 그림이 목록에 있다', () => {
+    const bad: string[] = [];
+    const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => {
+      if (f.isDirectory()) return walk(path.join(d, f.name));
+      if (f.name.endsWith('.tsx')) for (const m of fs.readFileSync(path.join(d, f.name), 'utf8').matchAll(/<Pic id="([^"]+)"/g)) if (!(m[1] in pictures)) bad.push(`${f.name}: ${m[1]}`);
+    });
+    walk(path.join(root, 'src'));
+    expect(bad).toEqual([]);
   });
 });
 

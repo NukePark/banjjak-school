@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { sino, native, josa, callName, heardNumber, soundsLike, ro } from '../../src/core/korean';
+import { sino, native, counter, josa, callName, heardNumber, soundsLike, ro } from '../../src/core/korean';
+import { fruitPrompt, ingredientPrompt, starsCollected } from '../../src/content/lines';
+import { CALL_NAMES, knownName } from '../../src/content/names';
 
 describe('숫자 읽기', () => {
   it('한자어', () => {
@@ -16,6 +18,28 @@ describe('숫자 읽기', () => {
     expect(native(20)).toBe('스물');
     expect(native(36)).toBe('서른여섯');
     expect(native(100)).toBe('');
+  });
+});
+
+describe('세는 말', () => {
+  it('단위 앞에서는 한·두·세·네·스무', () => {
+    expect([1, 2, 3, 4, 5, 10, 11, 14, 20, 21, 24, 30].map(counter)).toEqual(['한', '두', '세', '네', '다섯', '열', '열한', '열네', '스무', '스물한', '스물네', '서른']);
+  });
+  it('어떤 안내에도 "넷 개", "셋 컵" 같은 말이 없다', () => {
+    const bad = /(하나|둘|셋|넷|스물) ?(개|컵|장|송이|숟가락|그릇|번|판)/;
+    for (let n = 1; n <= 20; n++) {
+      for (const t of [fruitPrompt(n), starsCollected(n), ingredientPrompt('딸기', '개', n), ingredientPrompt('우유', '컵', n)]) expect(t).not.toMatch(bad);
+    }
+    expect(fruitPrompt(4)).toContain('네 개');
+  });
+});
+
+describe('이름 부르기', () => {
+  it('성을 붙여 넣어도 이름만 찾고, 없는 이름은 부르지 않는다', () => {
+    expect(knownName('하늘')).toBe('하늘');
+    expect(knownName('김하늘')).toBe('하늘');
+    expect(knownName('뷁뷁')).toBe(null);
+    expect(CALL_NAMES.length).toBeGreaterThan(500);
   });
 });
 

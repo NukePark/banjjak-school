@@ -1,9 +1,11 @@
 // 부모 설정: 덧셈 문제로 잠금
 import { useRef, useState } from 'preact/hooks';
-import { say, tts, en } from '../core/audio';
-import { callName } from '../core/korean';
+import { say, en } from '../core/audio';
+import { canCallName, nameCall } from '../core/name';
+import { sino } from '../core/korean';
 import { randInt } from '../core/random';
-import { addStars, childName, exportRecord, mutate, readRecordFile, replaceState, resetState, state, type State } from '../core/store';
+import { LINES } from '../content/lines';
+import { addStars, exportRecord, mutate, readRecordFile, replaceState, resetState, state, type State } from '../core/store';
 import { micStatus } from '../core/listen';
 import { applyUpdate, isStandalone, needRefresh, offlineReady } from '../core/pwa';
 import { Dialog } from '../ui/bits';
@@ -63,6 +65,9 @@ function SettingsDialog() {
       <label>부르는 이름 (예: 지우)
         <input class="inp" value={s.profile.name} maxLength={8} onInput={(e) => set((st) => (st.profile.name = e.currentTarget.value.trim()))} />
       </label>
+      {s.profile.name && s.settings.voice === 'clips' && !canCallName(s.profile.name) && (
+        <p class="note">이 이름은 앱 목소리에 아직 없어서, 목소리가 섞이지 않게 이름은 부르지 않아요. (화면에는 나와요)</p>
+      )}
       <label>이름 쓰기 연습 글자 (성까지 쓰려면 성 포함, 최대 4글자)
         <input class="inp" value={s.profile.writeName} maxLength={4} onInput={(e) => set((st) => (st.profile.writeName = e.currentTarget.value.trim()))} />
       </label>
@@ -100,7 +105,7 @@ function SettingsDialog() {
 
       <div class="row">
         <button class="btn soft" onClick={() => { addStars(10); toast('별 +10'); }}>별 +10</button>
-        <button class="btn soft" onClick={() => say(tts(`안녕, ${callName(childName())}!`), '삼십육', en('apple'))}>목소리 시험</button>
+        <button class="btn soft" onClick={() => say(...nameCall(), LINES.hello, sino(36), en('apple'))}>목소리 시험</button>
       </div>
       <div class="row">
         <button class="btn soft" onClick={async () => { const r = await exportRecord(); if (r === 'downloaded') toast('기록 파일을 저장했어요'); }}>기록 내보내기</button>
