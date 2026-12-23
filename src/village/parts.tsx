@@ -10,6 +10,7 @@ import { BackButton, Pic } from '../ui/bits';
 import { CharacterView } from '../ui/CharacterView';
 import { goVillage } from '../ui/router';
 import { DRAWINGS } from './drawings';
+import { ArtFrame } from './art-view';
 import { dancesFor, heartLevel, roomItem, type RoomItem } from './data';
 
 /** 직접 그린 그림 */
@@ -29,6 +30,7 @@ const Pedestal = () => (
 export function ItemArt({ item }: { item: RoomItem }) {
   const friend = /^friend-(frame|doll|statue)-([a-z]+)$/.exec(item.id);
   if (friend) return <span class={`item-art friend-item ${friend[1]}`}>{friend[1] === 'statue' && <Pedestal />}<CharacterView ch={friend[2]} outfit={state.value.eq[friend[2]]} /></span>;
+  if (item.id.startsWith('art-')) return <span class="item-art"><ArtFrame id={item.id.slice(4)} /></span>;
   if (item.id.startsWith('visit-')) return <span class="item-art friend-item visit"><CharacterView ch={item.id.slice(6)} outfit={state.value.eq[item.id.slice(6)]} /></span>;
   if (item.stand) return <span class="item-art on-stand"><Pedestal /><Pic id={item.pic!} size="md" /></span>;
   if (item.pic) return <span class="item-art"><Pic id={item.pic} size="md" /></span>;

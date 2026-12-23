@@ -10,8 +10,8 @@ type Rec = {
   onend: (() => void) | null;
   start(): void; stop(): void;
 };
-const SR = (window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec })
-  .SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: new () => Rec }).webkitSpeechRecognition;
+const W = (typeof window === 'undefined' ? {} : window) as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+const SR = W.SpeechRecognition || W.webkitSpeechRecognition;
 
 let usable = !!SR;
 export const micUsable = () => usable;

@@ -280,6 +280,8 @@ function ctx() {
   }
   return AC;
 }
+/** 음악실 악기(core/synth.ts)가 같은 AudioContext를 쓰게 내어 준다 (아이패드 소리 허락을 같이 쓴다) */
+export const audioCtx = () => ctx();
 function tone(fs: number[], dur = 0.12, type: OscillatorType = 'sine') {
   if (!state.value.settings.sfx) return;
   const ac = ctx();

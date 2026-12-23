@@ -12,7 +12,7 @@ export type Route =
   | { name: 'place'; place: Place; ride?: string };
 
 /** 친구 마을의 장소 */
-export type Place = 'room' | 'garden' | 'kitchen' | 'stickers' | 'park';
+export type Place = 'room' | 'garden' | 'kitchen' | 'stickers' | 'park' | 'farm' | 'music' | 'art';
 
 export const route = signal<Route>({ name: 'home' });
 

@@ -11,8 +11,9 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173/', locale: 'ko-KR', hasTouch: true, actionTimeout: 15_000 },
-  webServer: { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true },
+  // PW_BASE=http://localhost:5181/ 처럼 주면 이미 떠 있는 서버(개발 서버 등)를 점검한다
+  use: { baseURL: process.env.PW_BASE ?? 'http://localhost:4173/', locale: 'ko-KR', hasTouch: true, actionTimeout: 15_000 },
+  webServer: process.env.PW_BASE ? undefined : { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: true },
   projects: [
     ipad('ipad-landscape-1024', 1024, 768),
     ipad('ipad-portrait-768', 768, 1024),

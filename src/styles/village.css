@@ -4,7 +4,7 @@
 
 /* 첫 화면 */
 .world { position: relative; }
-.w-village { grid-column: 1 / -1; background: linear-gradient(100deg, #ff8fc7, #a66ef0); flex-direction: row; align-items: center; min-height: 128px; }
+.w-village { background: linear-gradient(100deg, #ff8fc7, #a66ef0); flex-direction: row; align-items: center; min-height: 128px; }
 .vill-text { display: flex; flex-direction: column; gap: 6px; }
 .w-village .vill-text > span { font-size: 18px; }
 .vill-pics { display: flex; gap: 4px; flex: none; }
@@ -56,18 +56,16 @@
 .friend-item.statue > svg.char { left: 24%; top: -6%; width: 52%; height: 78%; filter: sepia(1) saturate(4) hue-rotate(-8deg) brightness(1.12); }
 
 /* 마을 지도 */
-.villagemap { position: relative; width: 100%; aspect-ratio: 1000 / 600; max-height: calc(100dvh - 200px); min-height: 440px; border-radius: 34px; overflow: hidden; background: linear-gradient(#cdeaff, #ffe9f6 45%); box-shadow: 0 8px 0 rgba(120, 70, 200, .15); }
-.villagemap .spot { z-index: 1; }
-@media (orientation: portrait) { .villagemap { aspect-ratio: 4 / 5; } }
+.villagemap { position: relative; width: 100%; min-height: min(calc(100dvh - 186px), 660px); border-radius: var(--r-xl); overflow: hidden; background: linear-gradient(#cdeaff, #ffe9f6 45%); box-shadow: 0 0 0 5px #fff, var(--sh-2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-content: space-evenly; gap: 12px 14px; padding: 16px; align-items: center; justify-items: center; }
 .vm-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .villagemap .deco { opacity: .9; }
-.spot { position: absolute; transform: translate(-50%, -50%); width: clamp(150px, 19vw, 200px); border-radius: 34px; background: rgba(255,255,255,.94); border: 6px solid var(--c); padding: 8px 6px 10px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 7px 0 rgba(90, 40, 160, .2); }
-.spot:active { transform: translate(-50%, -46%); }
-.spot .pic-lg { width: clamp(76px, 10vw, 108px); height: clamp(76px, 10vw, 108px); }
-.spot b { font-weight: 400; font-size: clamp(22px, 2.6vw, 28px); color: #4a3580; }
+.spot { position: relative; z-index: 1; width: min(100%, 250px); min-height: 128px; border-radius: 34px; background: rgba(255,255,255,.96); border: 6px solid var(--c); padding: 10px 6px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 0 rgba(90, 40, 160, .2), 0 14px 22px rgba(90, 40, 160, .14); transition: transform .12s var(--ease), box-shadow .12s; }
+.spot:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(90, 40, 160, .2); }
+.spot .pic-lg { width: clamp(62px, 8.6vh, 92px); height: clamp(62px, 8.6vh, 92px); }
+.spot b { font-weight: 400; font-size: clamp(21px, 2.6vw, 27px); color: var(--ink); white-space: nowrap; }
 .spot small { font-size: 16px; color: var(--soft); }
-.vm-me { position: absolute; left: 50%; top: 73%; width: clamp(130px, 17vw, 190px); margin-left: calc(clamp(130px, 17vw, 190px) / -2); translate: 0 -50%; padding: 0; }
-.vm-me svg.char { width: 100%; height: auto; display: block; }
+.vm-me { position: relative; z-index: 1; width: clamp(110px, 15vw, 170px); padding: 0; filter: drop-shadow(0 8px 6px rgba(40, 20, 90, .2)); }
+.vm-me svg.char { width: 100%; height: auto; display: block; max-height: 21vh; }
 
 /* 장면 안에서만 겹치는 순서를 정한다: 안의 그림이 확인 창·위쪽 막대 위로 올라오지 않게 */
 .homescene, .ridescene, .villagemap, .gardenscene, .stage.kitchen, .album, .hero .scene { isolation: isolate; }

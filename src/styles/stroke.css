@@ -1,0 +1,102 @@
+/* 순서대로 쓰기 (src/play/writing/StrokeQ.tsx). 색·모서리·움직임 값은 theme.css 것을 쓴다. */
+
+/* 쓰기판: 글자 칸을 옆으로 나란히. 칸은 화면 높이·너비 안에서 가장 크게 (가로·세로 모두 옆으로 넘치지 않게) */
+.strokepad {
+  --gap: clamp(8px, 1.6vw, 16px);
+  --cell-max: min(44vh, 400px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  gap: var(--gap);
+  width: min(100%, calc(var(--cols, 1) * var(--cell-max) + (var(--cols, 1) - 1) * var(--gap)));
+  /* 쓰는 동안 화면이 밀리거나 글자가 선택되지 않게 */
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: crosshair;
+}
+/* 글자가 여섯 개 넘으면 두 줄 */
+.strokepad.rows2 { --cell-max: min(24vh, 250px); }
+
+.strokecell {
+  position: relative;
+  aspect-ratio: 1;
+  background: linear-gradient(180deg, #fff 0%, #fffafd 100%);
+  border: 3px solid var(--purple-l, #efe7ff);
+  border-radius: clamp(16px, 12%, 34px);
+  transition: opacity .3s var(--ease, ease), transform .35s var(--spring, ease), border-color .3s, box-shadow .3s;
+}
+/* 칸 높이는 aspect-ratio로만 정해지게 그림은 칸 위에 띄운다 (사파리에서 정사각형이 어긋나지 않게) */
+.strokecell svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+.strokecell.wait { opacity: .6; transform: scale(.94); }
+.strokecell.on { border-color: #cdb8ff; box-shadow: var(--sh-2, 0 14px 30px rgba(96, 62, 168, .18)); }
+.strokecell.done { border-color: #ffc4de; animation: sq-bounce .55s var(--spring, ease); }
+
+.strokecell text { font-family: inherit; text-anchor: middle; pointer-events: none; }
+
+/* 칸 가운데 십자 점선 */
+.sc-cross { fill: none; stroke: var(--purple-l, #efe7ff); stroke-width: .8; stroke-dasharray: 2.4 3.2; stroke-linecap: round; }
+
+/* 획: 아직 안 쓴 것은 연한 연보라, 다 쓴 것은 분홍→보라(색은 StrokeQ가 넣는다) */
+.sc-stroke { fill: none; stroke: #e9e0fc; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.sc-stroke.done { stroke-width: 9.5; animation: sq-pop .5s var(--spring, ease); }
+
+/* 지금 쓸 획의 길 + 방향 꺾쇠 */
+.sc-track { fill: none; stroke: #d2c1f8; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.sc-mark {
+  fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  animation: sq-flow 1.3s ease-in-out infinite; animation-delay: calc(var(--k, 0) * .17s);
+}
+
+/* 칠한 곳, 보여 줄 때의 흐린 선 */
+.sc-ink { fill: none; stroke-width: 9.5; stroke-linecap: round; stroke-linejoin: round; }
+.sc-ghost { fill: none; stroke: var(--purple, #8f6bf2); stroke-opacity: .42; stroke-width: 9.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 다음 획들의 순서 번호 (작게) */
+.sc-num circle { fill: #fff; stroke: #cdb8ff; stroke-width: .9; }
+.sc-num text { font-size: 5.6px; fill: var(--purple-d, #6b47d2); }
+
+/* 반짝이는 점: 시작점에서는 순서 번호, 칠하는 동안에는 별 */
+.sc-head { pointer-events: none; }
+.sc-halo { fill: var(--sun, #ffc533); animation: sq-halo 1.15s ease-out infinite; }
+.sc-dot { fill: var(--sun, #ffc533); stroke: #fff; stroke-width: 1.7; }
+.sc-head text { font-size: 8.4px; fill: #7a4600; }
+.sc-star { fill: #fff; }
+.sc-nudge { animation: sq-nudge .5s var(--spring, ease); }
+
+/* 보여 주는 손 */
+.sc-hand { pointer-events: none; }
+.sc-hand path { fill: #fff; stroke: var(--purple-d, #6b47d2); stroke-width: .95; stroke-linejoin: round; }
+.sc-tip { fill: var(--sun, #ffc533); fill-opacity: .75; }
+
+/* 다 쓴 글자 위에서 별이 톡톡 (칸 밖으로 나가지 않는다: 화면이 옆으로 밀리면 안 됨) */
+.sc-spark {
+  position: absolute; left: 50%; top: 50%; width: 14%; height: 14%; margin: -7% 0 0 -7%;
+  pointer-events: none; opacity: 0;
+  background: var(--sun, #ffc533);
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 96%, 50% 75%, 20% 96%, 30% 60%, 0 38%, 38% 36%);
+  animation: sq-spark .95s var(--ease, ease-out) both; animation-delay: var(--dl, 0s);
+}
+.sc-spark:nth-of-type(even) { background: var(--pink, #ff5fa2); }
+
+.stroke-show { min-height: 64px; }
+
+@keyframes sq-pop { 0% { stroke-width: 9; } 45% { stroke-width: 13.5; } 100% { stroke-width: 9.5; } }
+@keyframes sq-bounce { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes sq-flow { 0%, 100% { opacity: .3; } 40% { opacity: 1; } }
+@keyframes sq-halo { 0% { transform: scale(.75); opacity: .65; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes sq-nudge { 0% { transform: scale(1); } 40% { transform: scale(1.55); } 100% { transform: scale(1); } }
+@keyframes sq-spark {
+  0% { transform: translate(0, 0) scale(.2) rotate(0deg); opacity: 0; }
+  20% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1) rotate(160deg); opacity: 0; }
+}
+
+/* 동작 줄이기: 움직임 없이 모양만 */
+@media (prefers-reduced-motion: reduce) {
+  .strokecell, .strokecell.done, .sc-stroke.done, .sc-mark, .sc-halo, .sc-nudge { animation: none; transition: none; }
+  .sc-mark { opacity: .9; }
+  .sc-halo { opacity: .35; transform: scale(1.35); }
+  .sc-spark { display: none; }
+}

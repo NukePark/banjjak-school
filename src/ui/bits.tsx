@@ -91,7 +91,7 @@ export function SpeakerButton({ onClick, label = '다시 듣기' }: { onClick: (
 export function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button class="back" aria-label="뒤로" onClick={onClick}>
-      ←
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500" /></svg>
     </button>
   );
 }

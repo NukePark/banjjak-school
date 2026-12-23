@@ -11,6 +11,7 @@ import { ALPHABET, ENGLISH_WORDS } from '../../src/content/english';
 import { ACCESSORIES, FOODS } from '../../src/characters/items';
 import { CHARACTERS } from '../../src/characters';
 import { villagePics } from '../../src/village/data';
+import { symPics } from '../../src/content/sym';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
@@ -40,7 +41,7 @@ describe('그림 파일', () => {
       ...CONSONANTS.map((x) => x.pic), ...VOWELS.map((x) => x.pic), ...FIRST_SOUNDS.map((x) => x.pic),
       ...KOREAN_WORDS.map((x) => x.pic), ...ALPHABET.map((x) => x.pic), ...ENGLISH_WORDS.map((x) => x.pic),
       ...ACCESSORIES.filter((i) => i.pic).map((i) => i.pic!), ...FOODS.map((f) => f.pic),
-      ...CHARACTERS.flatMap((c) => c.fav), ...villagePics(),
+      ...CHARACTERS.flatMap((c) => c.fav), ...villagePics(), ...symPics(),
     ]);
     for (const id of used) {
       expect(pictures, id).toHaveProperty(id);

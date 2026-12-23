@@ -3,11 +3,12 @@ import { useEffect } from 'preact/hooks';
 import { say, sfx } from '../core/audio';
 import { addStars, mutate, state, type AdventureMap } from '../core/store';
 import { LINES } from '../content/lines';
-import type { NumLevel } from '../content/numbers';
-import { numGame } from '../games/num';
-import { themeById } from '../games/num/common';
-import { makeMap, mapKey, TREASURE } from '../games/num/map';
+import { makeMap, mapKey } from '../games/map';
+import { themeById, type LevelBase } from '../games/types';
+import { gameOf, type AnyWorld } from '../games/worlds';
+import { Chest } from '../ui/art';
 import { Pic, StarIcon } from '../ui/bits';
+import { IconMap, IconNext } from '../ui/icons';
 import { CharacterView } from '../ui/CharacterView';
 import { confetti, toast } from '../ui/fx';
 import { play } from '../ui/router';
@@ -30,27 +31,11 @@ function pathD(pts: [number, number][]) {
   return d;
 }
 
-export function Chest({ open = false }: { open?: boolean }) {
-  return (
-    <svg viewBox="0 0 120 100" class={`chest ${open ? 'open' : ''}`} aria-hidden="true">
-      <defs>
-        <linearGradient id="chestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a3ff" /><stop offset="1" stop-color="#a66ef0" /></linearGradient>
-      </defs>
-      {open && <g class="chest-glow">{[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M60 46 L${30 + i * 15} 0`} stroke="#ffe27a" stroke-width="6" stroke-linecap="round" opacity=".8" />)}</g>}
-      <rect x="12" y="46" width="96" height="48" rx="8" fill="url(#chestG)" stroke="#7d4cc9" stroke-width="4" />
-      <g class="chest-lid">
-        <path d="M12 48 Q12 14 60 14 Q108 14 108 48 Z" fill="#ff9fd0" stroke="#d1609e" stroke-width="4" stroke-linejoin="round" />
-        <rect x="54" y="14" width="12" height="34" fill="#ffd23d" />
-      </g>
-      <rect x="54" y="46" width="12" height="48" fill="#ffd23d" />
-      <rect x="50" y="54" width="20" height="18" rx="4" fill="#ffd23d" stroke="#d49a00" stroke-width="3" />
-      {open && [20, 44, 76, 98].map((x, i) => <circle key={i} cx={x} cy={44 - (i % 2) * 8} r="7" fill={['#ff8fc7', '#7fd3ff', '#ffe27a', '#b48cff'][i]} />)}
-    </svg>
-  );
-}
-
-function TreasureOpen({ lv, map }: { lv: NumLevel; map: AdventureMap }) {
-  const key = mapKey(lv);
+function TreasureOpen({ def, lv, map }: { def: AnyWorld; lv: LevelBase; map: AdventureMap }) {
+  const key = mapKey(def.id, lv.n);
+  // 지도를 두 장 끝냈으면 다음 단계로 가 보자고 권한다 (아이는 단계를 고르지 않고 길만 따라가도 된다)
+  const nextLv = def.levels.find((l) => l.n === lv.n + 1);
+  const offerNext = !!nextLv && map.made >= 1 && !def.locked?.(nextLv.n);
   useEffect(() => {
     if (map.rewarded) return;
     mutate((s) => { if (s.maps[key]) s.maps[key].rewarded = true; });
@@ -58,10 +43,11 @@ function TreasureOpen({ lv, map }: { lv: NumLevel; map: AdventureMap }) {
     sfx.win();
     confetti(60);
     toast(`보물 상자! ⭐+${TREASURE_BONUS}`);
-    say(LINES.treasureOpen);
+    say(LINES.treasureOpen, ...(offerNext ? [LINES.nextLevel] : []));
   }, []);
-  const next = () => {
-    mutate((s) => { s.maps[key] = makeMap(lv, map.made + 1, map); });
+  const next = (up: boolean) => {
+    mutate((s) => { s.maps[key] = makeMap(def, lv, map.made + 1, map); });
+    if (up && nextLv) def.setLevel(nextLv.n);
     sfx.pop();
     say(LINES.newMap);
   };
@@ -70,12 +56,15 @@ function TreasureOpen({ lv, map }: { lv: NumLevel; map: AdventureMap }) {
       <Chest open />
       <h2>보물을 찾았어!</h2>
       <div class="sub">별 {TREASURE_BONUS}개를 더 받았어</div>
-      <button class="btn go big-btn" onClick={next}>🗺️ 새 지도로 떠나기</button>
+      <div class="row">
+        <button class={`btn big-btn ${offerNext ? 'soft' : 'go'}`} onClick={() => next(false)}><IconMap /> 새 지도로 떠나기</button>
+        {offerNext && <button class="btn go big-btn" onClick={() => next(true)}>{nextLv!.n}단계로 가기 <IconNext /></button>}
+      </div>
     </div>
   );
 }
 
-export function AdventureMapView({ lv, map }: { lv: NumLevel; map: AdventureMap }) {
+export function AdventureMapView({ def, lv, map }: { def: AnyWorld; lv: LevelBase; map: AdventureMap }) {
   const s = state.value;
   const theme = themeById(map.theme);
   const spots = SPOTS.slice(SPOTS.length - map.nodes.length);
@@ -83,11 +72,11 @@ export function AdventureMapView({ lv, map }: { lv: NumLevel; map: AdventureMap 
   const allDone = map.cleared >= map.nodes.length;
   useEffect(() => {
     if (!allDone && map.cleared === 0) say(LINES.letsAdventure);
-    else if (!allDone && map.nodes[map.cleared] === TREASURE) say(LINES.treasureFound);
+    else if (!allDone && map.nodes[map.cleared] === def.treasure) say(LINES.treasureFound);
   }, [map.made]);
 
   return (
-    <div class={`advmap theme-${theme.id}`} data-map={lv.n}>
+    <div class={`advmap theme-${theme.id}`} data-map={lv.n} data-world={def.id}>
       <svg class="advpath" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true">
         <path d={pathD(spots)} stroke="#fff" stroke-width="34" fill="none" stroke-linecap="round" opacity=".75" />
         <path d={pathD(spots)} stroke="#ff9fd0" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="2 26" />
@@ -95,10 +84,10 @@ export function AdventureMapView({ lv, map }: { lv: NumLevel; map: AdventureMap 
       {DECO.map(([x, y, i]) => <span key={i} class="deco" style={`left:${x}%;top:${y}%`}><Pic id={theme.deco[i % theme.deco.length]} size="md" /></span>)}
       <div class="mapname">{theme.name} · {lv.n}단계</div>
       {map.nodes.map((id, k) => {
-        const g = numGame(id);
+        const g = gameOf(def, id);
         const done = k < map.cleared;
         const cur = k === map.cleared;
-        const treasure = id === TREASURE;
+        const treasure = id === def.treasure;
         const [x, y] = spots[k];
         return (
           <button
@@ -111,7 +100,7 @@ export function AdventureMapView({ lv, map }: { lv: NumLevel; map: AdventureMap 
             onClick={() => {
               if (k > map.cleared) { sfx.soft(); say(LINES.nextStop); return; }
               sfx.pop();
-              play('num', id, lv.n, k);
+              play(def.id, id, lv.n, k);
             }}
           >
             {treasure ? <Chest open={done} /> : <Pic id={g.pic} size="md" />}
@@ -123,7 +112,7 @@ export function AdventureMapView({ lv, map }: { lv: NumLevel; map: AdventureMap 
           </button>
         );
       })}
-      {allDone && <TreasureOpen lv={lv} map={map} />}
+      {allDone && <TreasureOpen def={def} lv={lv} map={map} />}
     </div>
   );
 }

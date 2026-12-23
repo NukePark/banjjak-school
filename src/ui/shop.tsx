@@ -13,7 +13,7 @@ export function confirmBuy(preview: ComponentChildren, cost: number, line: strin
     <Dialog>
       <div class="buy-preview">{preview}</div>
       <div class="buy-cost"><StarIcon size={34} /> {cost}</div>
-      <div class="row">
+      <div class="row buy-row">
         <button class="btn soft big-btn" aria-label="아니" onClick={closeModal}>✕</button>
         <button class="btn go big-btn" aria-label="응!" onClick={() => { closeModal(); yes(); }}>⭕</button>
       </div>

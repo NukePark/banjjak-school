@@ -1,0 +1,41 @@
+/* 반짝 학교 디자인 틀: 색·모양·그림자·움직임 값. 화면 모양(app.css 등)은 여기 값만 쓴다. */
+:root {
+  color-scheme: light;
+
+  /* 글·바탕 */
+  --ink: #3a2a63;
+  --soft: #7a6ea6;
+  --faint: #b3a9d6;
+  --card: #ffffff;
+  --bg: #f4eeff;
+
+  /* 주요 색: 기본 / 진한(아랫단·눌린 면) / 연한(바탕) */
+  --pink: #ff5fa2; --pink-d: #df3d84; --pink-l: #ffe4f0;
+  --purple: #8f6bf2; --purple-d: #6b47d2; --purple-l: #efe7ff;
+  --sky: #33b7f0; --sky-d: #1492cc; --sky-l: #def3ff;
+  --mint: #2ecf9f; --mint-d: #17a97d; --mint-l: #dcfaef;
+  --sun: #ffc533; --sun-d: #e59a00; --sun-l: #fff4cf;
+  --coral: #ff8a65; --coral-d: #e56a44; --coral-l: #ffe9df;
+
+  /* 예전 이름 (그대로 쓰는 화면이 있어 남겨 둔다) */
+  --lavl: var(--purple-l); --pinkl: var(--pink-l); --sea: var(--sky); --deep: #2a6fa8;
+  --lav: var(--purple); --gold: var(--sun-d);
+  --pk: #ff6fae; --pkl: #ffe1f0; --pu: #a66ef0; --pul: #efe3ff;
+
+  /* 모서리 */
+  --r-sm: 16px; --r-md: 22px; --r-lg: 30px; --r-xl: 38px; --r-full: 999px;
+
+  /* 그림자: 살짝 뜬 카드 / 높이 뜬 카드 / 창 */
+  --sh-1: 0 2px 0 rgba(255, 255, 255, .7) inset, 0 6px 16px rgba(96, 62, 168, .12);
+  --sh-2: 0 2px 0 rgba(255, 255, 255, .7) inset, 0 14px 30px rgba(96, 62, 168, .18);
+  --sh-3: 0 24px 60px rgba(58, 32, 120, .32);
+  /* 통통한 단추의 아랫단 높이 */
+  --edge: 6px;
+
+  /* 움직임 */
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+}

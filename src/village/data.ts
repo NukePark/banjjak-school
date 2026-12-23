@@ -2,6 +2,7 @@
 // 물건을 늘리려면 여기 한 줄 + (새 그림이면) src/content/pictures.json 한 줄 + npm run assets:images && npm run assets:audio
 import { ACCESSORIES } from '../characters/items';
 import { DRAWINGS } from './drawings';
+import { artPage } from './art-pages';
 
 /* ================= 방 꾸미기 ================= */
 
@@ -254,6 +255,9 @@ export const roomItem = (id: string): RoomItem | undefined => {
   if (it) return it;
   // 놀러 온 친구
   if (id.startsWith('visit-')) return { id, name: '', cost: 0, tab: 'toy', w: 24 };
+  // 색칠 공부에서 만든 액자: art-butterfly
+  const art = id.startsWith('art-') ? artPage(id.slice(4)) : undefined;
+  if (art) return { id, name: art.name, cost: 0, tab: 'toy', w: 24, y: 30, gift: true };
   // 친구 선물: friend-frame-mermaid
   const m = /^friend-(frame|doll|statue)-([a-z]+)$/.exec(id);
   if (!m) return undefined;

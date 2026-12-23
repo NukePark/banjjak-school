@@ -7,9 +7,10 @@
 
 | 자료 | 위치 | 출처 | 라이선스 | 받은 날 |
 |---|---|---|---|---|
-| 낱말·아이템·아이콘 그림 341장 (과일, 동물, 간식, 꾸미기 장식, 스티커, 방 물건, 놀이 아이콘 등) | `assets/img/words/*.svg` (앱에는 `packs/words.json` 묶음으로) | Microsoft Fluent Emoji, "Color" 스타일 — https://github.com/microsoft/fluentui-emoji (커밋 1ffb34c) | MIT (`public/licenses/fluentui-emoji-MIT.txt`) | 2026-12-18, 2026-12-24 |
+| 낱말·아이템·아이콘 그림 347장 (과일, 동물, 간식, 꾸미기 장식, 스티커, 방 물건, 놀이 아이콘 등) | `assets/img/words/*.svg` (앱에는 `packs/words.json` 묶음으로) | Microsoft Fluent Emoji, "Color" 스타일 — https://github.com/microsoft/fluentui-emoji (커밋 1ffb34c) | MIT (`public/licenses/fluentui-emoji-MIT.txt`) | 2026-12-18, 2026-12-24 |
 | 캐릭터 12종과 직접 그린 장식(티아라, 날개, 망토 등), 숫자 놀이 그림(물고기, 조개, 악어, 기차, 보물 상자, 자물쇠) | `src/characters/`, `src/games/` | 이 앱을 위해 새로 그린 SVG (인어·유니콘·눈꽃 요정은 v1에서 옮겨 다듬음) | 이 저장소 | 2026-12-18 |
 | 친구 마을 물건(가구, 그네, 연못, 버섯 집, 열기구 등), 놀이 기구 장면, 벽지·바닥 무늬 | `src/village/` | 이 앱을 위해 새로 그린 SVG·CSS | 이 저장소 | 2026-12-24 |
+| 색칠 공부 그림 15장, 동물 농장 장면(알·둥지·풀밭), 음악실 악기, 획순 데이터(숫자·자모·알파벳) | `src/village/art-pages.ts`, `Farm.tsx`, `Music.tsx`, `src/play/writing/strokes.ts` | 이 앱을 위해 새로 그린 SVG·데이터 | 이 저장소 | 2026-12-24 |
 | 앱 아이콘 | `public/icons/` | 이 앱을 위해 새로 그린 SVG | 이 저장소 | 2026-12-18 |
 
 - 받는 목록: `src/content/pictures.json`, 받는 스크립트: `npm run assets:images`
@@ -138,3 +139,7 @@
 |---|---|---|---|
 | 읽어 주는 목소리 3,078개 | `assets/audio/*.mp3` (앱에는 `packs/audio-*.bin` 묶음으로) | 윈도우 기본 음성 합성(한국어 Microsoft Heami, 영어 Microsoft Zira)으로 생성 (`npm run assets:audio`), 소리 크기 통일 | 가정에서 쓰는 비상업 앱. 목소리를 바꾸면 이 줄도 고친다. |
 | 효과음 | 코드 (`src/core/audio.ts`) | Web Audio로 직접 만든 소리 | 외부 파일 없음 |
+
+## 음악 (음악실)
+
+노래 7곡은 모두 저작권이 끝난 전래·고전 가락을 계이름으로 직접 옮겼고(녹음 파일 없음, 앱이 소리를 만들어 냄), 목록은 `src/village/music-data.ts`에 있다: 작은 별(Twinkle Twinkle Little Star, 18세기 프랑스 민요), 비행기(Mary Had a Little Lamb, 1830년대), 나비야(Hänschen klein, 독일 민요), 런던 다리(London Bridge, 영국 전래 동요), 딩 댕 동(Frère Jacques, 프랑스 전래 동요), 징글 벨(Jingle Bells, 1857), 기쁨의 노래(베토벤 9번 교향곡 '환희의 송가', 1824).

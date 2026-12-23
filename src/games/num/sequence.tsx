@@ -33,7 +33,7 @@ function makeTrain(lv: NumLevel, center: number): TrainQData {
   return { seq, blank, opts: shuffle([...opts]) };
 }
 
-function Engine() {
+export function Engine() {
   return (
     <svg viewBox="0 0 130 110" class="engine" aria-hidden="true">
       <rect x="10" y="40" width="90" height="46" rx="12" fill="#b48cff" />

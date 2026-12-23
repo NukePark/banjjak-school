@@ -1,14 +1,18 @@
-// 부모 설정: 덧셈 문제로 잠금
+// 부모 화면: 덧셈 문제로 잠금. [기록] 아이가 얼마나, 무엇을 잘하고 어려워하는지 · [설정] 이름·목소리·판정·시간 약속·백업
 import { useRef, useState } from 'preact/hooks';
 import { say, en } from '../core/audio';
 import { canCallName, nameCall } from '../core/name';
 import { sino } from '../core/korean';
 import { randInt } from '../core/random';
 import { LINES } from '../content/lines';
-import { addStars, exportRecord, mutate, readRecordFile, replaceState, resetState, state, type State } from '../core/store';
+import { addStars, exportRecord, mutate, readRecordFile, replaceState, resetState, state, today, type State } from '../core/store';
 import { micStatus } from '../core/listen';
 import { applyUpdate, isStandalone, needRefresh, offlineReady } from '../core/pwa';
+import { flushUsage, limitToday, usedToday } from '../core/usage';
+import { mapKey } from '../games/map';
+import { curLevel, WORLD_IDS, worldDef } from '../games/worlds';
 import { Dialog } from '../ui/bits';
+import { IconChart, IconClock } from '../ui/icons';
 import { closeModal, goHome, openModal } from '../ui/router';
 import { toast } from '../ui/fx';
 
@@ -20,7 +24,7 @@ function ParentGate() {
   const [[a, b]] = useState(() => [randInt(12, 29), randInt(13, 39)]);
   const [v, setV] = useState('');
   const ok = () => {
-    if (+v === a + b) openModal(<SettingsDialog />);
+    if (+v === a + b) { flushUsage(); openModal(<ParentDialog />); }
     else setV('');
   };
   return (
@@ -36,6 +40,105 @@ function ParentGate() {
   );
 }
 
+function ParentDialog() {
+  const [tab, setTab] = useState<'report' | 'settings'>('report');
+  return (
+    <div class="ov" onClick={(e) => e.target === e.currentTarget && closeModal()}>
+      <div class="dlg parent" role="dialog" aria-modal="true">
+        <h3>부모 설정</h3>
+        <div class="ptabs" role="tablist">
+          <button class={`ptab ${tab === 'report' ? 'on' : ''}`} role="tab" aria-selected={tab === 'report'} onClick={() => setTab('report')}><IconChart /> 기록</button>
+          <button class={`ptab ${tab === 'settings' ? 'on' : ''}`} role="tab" aria-selected={tab === 'settings'} onClick={() => setTab('settings')}><IconClock /> 설정</button>
+        </div>
+        {tab === 'report' ? <Report /> : <Settings />}
+        <button class="btn go" onClick={closeModal}>닫기</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 기록 ---------- */
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** 문제 기록 이름 → 어느 영역의 무엇인지 */
+const AREAS: { name: string; pre: string[] }[] = [
+  { name: '숫자', pre: ['num', 'add'] },
+  { name: '한글', pre: ['vow', 'cons', 'first', 'syl', 'koword'] },
+  { name: '영어', pre: ['en', 'enword'] },
+  { name: '쓰기', pre: ['write', 'trace'] },
+];
+
+function Report() {
+  const s = state.value;
+  const now = new Date();
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setDate(now.getDate() - (6 - i)); return d; });
+  const rec = (d: Date) => s.days[ymd(d)] ?? { plays: 0, stars: 0, sec: 0 };
+  const max = Math.max(1, ...days.map((d) => rec(d).plays));
+  const t = s.days[today()] ?? { plays: 0, stars: 0 };
+  const weekMin = Math.round(days.reduce((n, d) => n + (rec(d).sec ?? 0), 0) / 60);
+  const played = Object.values(s.days).filter((d) => d.plays > 0).length;
+
+  const items = Object.entries(s.stats).map(([key, r]) => { const i = key.indexOf(':'); return { pre: key.slice(0, i), label: key.slice(i + 1), ...r, n: r.ok + r.miss }; });
+  const area = (pre: string[]) => {
+    const mine = items.filter((x) => pre.includes(x.pre));
+    const hard = mine.filter((x) => x.n >= 2 && x.miss / x.n >= 0.4).sort((a, b) => b.miss / b.n - a.miss / a.n || b.miss - a.miss).slice(0, 8);
+    const good = mine.filter((x) => x.ok >= 3 && x.miss / x.n <= 0.2).sort((a, b) => b.ok - a.ok).slice(0, 8);
+    return { tried: mine.length, hard, good };
+  };
+
+  return (
+    <>
+      <div class="rep-cards">
+        <div class="rep-card"><b>{t.plays}판</b><small>오늘 끝낸 놀이</small></div>
+        <div class="rep-card"><b>{Math.round(usedToday() / 60)}분</b><small>오늘 쓴 시간{limitToday() ? ` (약속 ${limitToday()}분)` : ''}</small></div>
+        <div class="rep-card"><b>{played}일</b><small>놀이한 날 · 별 {s.earned}개</small></div>
+      </div>
+
+      <h4 class="rep-h">지난 7일 (끝낸 놀이 수 · 모두 {weekMin}분)</h4>
+      <div class="rep-bars">
+        {days.map((d, i) => (
+          <div key={i} class={i === 6 ? 'today' : ''}>
+            <span>{rec(d).plays || ''}</span>
+            <i style={`height:${(rec(d).plays / max) * 72}px`} />
+            <span>{['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}</span>
+          </div>
+        ))}
+      </div>
+
+      <h4 class="rep-h">어디까지 왔나</h4>
+      {WORLD_IDS.map((w) => {
+        const def = worldDef(w);
+        const lv = curLevel(def);
+        const maps = def.levels.reduce((n, l) => n + (s.maps[mapKey(w, l.n)]?.made ?? 0), 0);
+        return (
+          <div key={w} class="rep-world">
+            <span>{def.title}</span>
+            <span class="meter"><i style={`width:${(lv.n / def.levels.length) * 100}%`} /></span>
+            <span>{lv.n}단계 ({lv.name}) · 지도 {maps}장</span>
+          </div>
+        );
+      })}
+
+      {AREAS.map((a) => {
+        const r = area(a.pre);
+        if (!r.tried) return null;
+        return (
+          <div key={a.name} style="display:grid;gap:6px">
+            <h4 class="rep-h">{a.name}</h4>
+            {r.hard.length > 0 && <div class="rep-tags">{r.hard.map((x) => <span key={x.pre + x.label} class="rep-tag hard">{x.label}<small>{x.miss}/{x.n} 틀림</small></span>)}</div>}
+            {r.good.length > 0 && <div class="rep-tags">{r.good.map((x) => <span key={x.pre + x.label} class="rep-tag">{x.label}</span>)}</div>}
+            {!r.hard.length && !r.good.length && <p class="rep-empty">아직 기록이 적어요. 몇 판 더 하면 잘하는 것과 어려워하는 것이 나와요.</p>}
+          </div>
+        );
+      })}
+      {!items.length && <p class="rep-empty">아직 기록이 없어요. 놀이를 하면 여기에 잘하는 것(초록)과 더 연습할 것(주황)이 나와요.</p>}
+      <p class="note">주황은 첫 시도에 자주 틀린 것, 초록은 세 번 넘게 바로 맞힌 것이에요. 자주 틀리는 것은 앱이 알아서 더 자주 내요.</p>
+    </>
+  );
+}
+
+/* ---------- 설정 ---------- */
+
 const LEVELS = ['너그럽게', '보통', '정확하게'];
 const MIC_NOTE: Record<string, string> = {
   ok: '쓸 수 있어 보여요. 처음 누를 때 마이크 허용을 눌러 주세요. (인터넷이 필요할 수 있어요)',
@@ -43,7 +146,7 @@ const MIC_NOTE: Record<string, string> = {
   none: '이 브라우저에서는 쓸 수 없어요. 말하기 놀이는 말한 뒤 동그라미를 누르는 방식으로 바뀝니다.',
 };
 
-function SettingsDialog() {
+function Settings() {
   const s = state.value;
   const set = (fn: (st: State) => void) => mutate(fn);
   const file = useRef<HTMLInputElement>(null);
@@ -60,8 +163,7 @@ function SettingsDialog() {
   };
 
   return (
-    <Dialog>
-      <h3>부모 설정</h3>
+    <>
       <label>부르는 이름 (예: 지우)
         <input class="inp" value={s.profile.name} maxLength={8} onInput={(e) => set((st) => (st.profile.name = e.currentTarget.value.trim()))} />
       </label>
@@ -71,6 +173,18 @@ function SettingsDialog() {
       <label>이름 쓰기 연습 글자 (성까지 쓰려면 성 포함, 최대 4글자)
         <input class="inp" value={s.profile.writeName} maxLength={4} onInput={(e) => set((st) => (st.profile.writeName = e.currentTarget.value.trim()))} />
       </label>
+      <label>시간 약속 (하루에 놀이하는 시간)
+        <select class="inp" value={s.settings.dailyMin} onChange={(e) => set((st) => (st.settings.dailyMin = +e.currentTarget.value))}>
+          <option value={0}>정하지 않음</option>
+          {[15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m}분</option>)}
+        </select>
+      </label>
+      {s.settings.dailyMin > 0 && (
+        <div class="row" style="justify-content:flex-start">
+          <span class="note">오늘 {Math.round(usedToday() / 60)}분 / {limitToday()}분. 다 쓰면 친구가 "오늘은 여기까지!" 하고 친구 마을만 열어 둬요.</span>
+          <button class="btn soft" onClick={() => set((st) => { const e = st.settings.extra; st.settings.extra = { day: today(), min: (e?.day === today() ? e.min : 0) + 10 }; })}>오늘 10분 더</button>
+        </div>
+      )}
       <label>읽어 주는 목소리
         <select class="inp" value={s.settings.voice} onChange={(e) => set((st) => (st.settings.voice = e.currentTarget.value as 'clips' | 'device'))}>
           <option value="clips">앱에 들어 있는 목소리 (오프라인)</option>
@@ -129,7 +243,6 @@ function SettingsDialog() {
           goHome();
         }}>{armed ? '정말 지울까요? 한 번 더 누르기' : '처음부터 (기록 지우기)'}</button>
       </div>
-      <button class="btn go" onClick={closeModal}>닫기</button>
-    </Dialog>
+    </>
   );
 }

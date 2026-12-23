@@ -3,24 +3,32 @@ import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { say, sfx, hush, whenQuiet, type Part } from '../core/audio';
 import { nameCall } from '../core/name';
-import { addStars, recordAnswer, recordPlay, state, childName } from '../core/store';
+import { addStars, recordAnswer, recordPlay, state, childName, today } from '../core/store';
 import { callName } from '../core/korean';
+import { charById } from '../characters';
 import { pick } from '../core/random';
 import { LINES, PRAISE, starsCollected, STARS_RANGE } from '../content/lines';
 import { listenOnce, micUsable } from '../core/listen';
 import { makePad, type Pad } from './writing/pad';
-import { confetti, toast } from '../ui/fx';
+import { confetti, feel, flyStars, mood, toast } from '../ui/fx';
 import { BackButton, IconMic, IconSpeaker, Pic, SpeakerButton, StarIcon } from '../ui/bits';
+import { CharacterView } from '../ui/CharacterView';
+import { IconAgain, IconBack, IconGrid, IconMap, IconNext } from '../ui/icons';
 import { seedById } from '../village/data';
+import { useDance } from '../village/parts';
+import { flushUsage, stampedNow } from '../core/usage';
 
 /** 문제 하나를 끝낼 때 부른다. ok = 결국 맞혔는가, first = 첫 시도에 맞혔는가 */
 export type Done = (ok: boolean, first?: boolean) => void;
 
-export function praise() {
+/** 칭찬. after가 있으면 칭찬 뒤에 정답을 한 번 더 들려준다 ("딩동댕! 기역!") */
+export function praise(after: Part[] = []) {
   const p = pick(PRAISE);
   toast(p + ' ⭐+1');
-  if (Math.random() < 0.3) say(...nameCall(), p);
-  else say(p);
+  feel('happy');
+  flyStars(1);
+  if (!after.length && Math.random() < 0.3) say(...nameCall(), p);
+  else say(p, ...after);
 }
 
 /* ---------------- 한 판 ---------------- */
@@ -29,7 +37,9 @@ export function praise() {
 export function celebrate(playKey: string, gotStars: number, onFinish?: () => void) {
   const total = gotStars + 2;
   addStars(2);
+  stampedNow.value = !(state.value.days[today()]?.plays);
   recordPlay(playKey);
+  flushUsage();
   onFinish?.();
   sfx.win();
   confetti();
@@ -46,22 +56,40 @@ function GardenNote() {
   return <div class="garden-note"><Pic id={ripe ? ripe.seed : 'seedling'} size="sm" />{ripe ? '정원에 다 자란 게 있어!' : '정원이 쑥쑥 자랐어!'}</div>;
 }
 
+/** 놀이 화면 구석에서 같이 노는 친구 */
+export function Buddy() {
+  const s = state.value;
+  const ch = s.own.includes(s.cur) ? s.cur : 'mermaid';
+  return <div class={`buddy world-${charById(ch).world} ${mood.value}`} aria-hidden="true"><CharacterView ch={ch} outfit={s.eq[ch]} /></div>;
+}
+
 /** 끝 화면. toMap이 있으면 모험 지도로 돌아가는 버튼 하나만 */
 export function FinishScreen({ stars, back, again, toMap }: { stars: number; back: () => void; again: () => void; toMap?: () => void }) {
+  const s = state.value;
+  const ch = s.own.includes(s.cur) ? s.cur : 'mermaid';
+  const d = useDance(ch);
+  useEffect(() => { const t = setTimeout(() => d.go(false), 500); return () => clearTimeout(t); }, []);
   return (
     <div class="stage">
       <div class="endbox">
-        <div class="bigstar"><StarIcon size={150} /></div>
+        <div class="end-top">
+          <span class={`end-char ${d.cls}`}><CharacterView ch={ch} outfit={s.eq[ch]} /></span>
+          <div class="bigstar"><StarIcon size={130} /></div>
+        </div>
         <h2>별 {stars}개 모았어!</h2>
+        <div class="end-stars" aria-hidden="true">{Array.from({ length: Math.min(stars, 12) }, (_, i) => <span key={i} style={`--i:${i}`}><StarIcon size={34} /></span>)}</div>
         <div class="sub">{callName(childName())}, 정말 잘했어</div>
-        <GardenNote />
+        <div class="end-notes">
+          {stampedNow.value && <div class="end-note stamp"><Pic id="medal" size="sm" />오늘의 도장을 받았어!</div>}
+          <GardenNote />
+        </div>
         <div class="row">
           {toMap ? (
-            <button class="btn go big-btn" onClick={toMap}>🗺️ 다음 칸으로!</button>
+            <button class="btn go big-btn" onClick={toMap}><IconMap /> 다음 칸으로! <IconNext /></button>
           ) : (
             <>
-              <button class="btn soft" onClick={back}>다른 놀이</button>
-              <button class="btn go" onClick={again}>한 번 더!</button>
+              <button class="btn soft" onClick={back}><IconGrid /> 다른 놀이</button>
+              <button class="btn go" onClick={again}><IconAgain /> 한 번 더!</button>
             </>
           )}
         </div>
@@ -118,6 +146,7 @@ export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFi
         <div class="dots" aria-label={`${qs.length}문제 중 ${i + 1}번째`}>
           {qs.map((_, k) => <i key={k} class={k < i ? 'd' : k === i ? 'c' : ''} />)}
         </div>
+        <Buddy />
       </div>
       <div class="stage" key={i} data-q={i}>
         {node}
@@ -132,8 +161,8 @@ export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFi
  * 고르기 판정 (화면 모양과 따로): 맞히면 칭찬, 틀리면 "다시 해 볼까?", 두 번 틀리면 정답을 보여 주고 넘어간다.
  * marks[k] = 'right' | 'wrong' | 'hint'
  */
-export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?: () => void; reveal?: () => void; onRight?: (k: number) => void }) {
-  const { values, answer, done, speak, reveal, onRight } = opts;
+export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?: () => void; reveal?: () => void; onRight?: (k: number) => void; after?: Part[] }) {
+  const { values, answer, done, speak, reveal, onRight, after } = opts;
   const [marks, setMarks] = useState<Record<number, string>>({});
   const tries = useRef(0);
   const locked = useRef(false);
@@ -145,13 +174,14 @@ export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?:
       setMarks({ [k]: 'right' });
       sfx.ok();
       onRight?.(k);
-      praise();
+      praise(after);
       done(true, tries.current === 0);
       return;
     }
     tries.current++;
     setMarks((m) => ({ ...m, [k]: 'wrong' }));
     sfx.soft();
+    feel('oops');
     setTimeout(() => setMarks((m) => ({ ...m, [k]: m[k] === 'wrong' ? '' : m[k] })), 450);
     if (tries.current >= 2) {
       locked.current = true;
@@ -174,11 +204,13 @@ export interface ChoiceQProps<V> {
   cls?: string;
   /** 두 번 틀렸을 때 정답 알려 주기 */
   reveal?: () => void;
+  /** 맞힌 뒤 칭찬에 이어 들려줄 말 (정답 다시 듣기) */
+  after?: Part[];
   done: Done;
 }
 
-export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, done }: ChoiceQProps<V>) {
-  const { marks, pickAt } = useChoice({ values: choices.map((c) => c.v), answer, done, speak, reveal });
+export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, after, done }: ChoiceQProps<V>) {
+  const { marks, pickAt } = useChoice({ values: choices.map((c) => c.v), answer, done, speak, reveal, after });
   return (
     <>
       <div class="qtext">
@@ -453,15 +485,16 @@ export function Cards<T>({ list, card, chips, playKey, back, onFinish, toMap }: 
       <div class="ptop">
         <BackButton onClick={back} />
         <div class="prog">{i + 1} / {list.length}</div>
+        <Buddy />
       </div>
       <div class="stage">
         <div class="card">
-          <button class="nav" aria-label="이전" onClick={() => move(-1)} disabled={i === 0}>‹</button>
+          <button class="nav" aria-label="이전" onClick={() => move(-1)} disabled={i === 0}><IconBack size={44} /></button>
           <div class="cbody">
             {c.body}
             <SpeakerButton onClick={c.speak} label="듣기" />
           </div>
-          <button class="nav" aria-label="다음" onClick={() => move(1)} disabled={i === list.length - 1}>›</button>
+          <button class="nav" aria-label="다음" onClick={() => move(1)} disabled={i === list.length - 1}><IconNext size={44} /></button>
         </div>
         {chips && (
           <div class="chips">

@@ -7,6 +7,7 @@ import { micTolerance } from '../../core/listen';
 import { LINES } from '../../content/lines';
 import { Blocks, numChoices, Pond } from '../../play/numbers-helpers';
 import { Cards, ChoiceQ, Round, SpeakQ, WriteQ } from '../../play/kit';
+import { StrokeQ } from '../../play/writing/StrokeQ';
 import { numsFor, Things, type GameProps } from './common';
 
 export function Learn(p: GameProps) {
@@ -82,6 +83,12 @@ export function Speak(p: GameProps) {
 export function Trace(p: GameProps) {
   return <Round {...roundProps(p)} qs={numsFor(p.lv, p.count)} itemKey={(n) => `write:${n}`}
     render={(n, done) => <WriteQ prompt={`${n} 따라 쓰기`} speak={() => say(sino(n), LINES.traceIt)} chars={String(n).split('')} guide={0.32} mode="trace" done={done} />} />;
+}
+
+/** 순서대로 쓰기: 획을 하나씩 순서·방향대로 따라 쓴다 (틀림 없음). 다 쓰면 수를 한 번 더 읽어 준다 */
+export function Stroke(p: GameProps) {
+  return <Round {...roundProps(p)} qs={numsFor(p.lv, p.count)} itemKey={(n) => `write:${n}`}
+    render={(n, done) => <StrokeQ prompt={`${n} 순서대로 쓰기`} speak={() => say(sino(n), LINES.strokeIt)} chars={String(n).split('')} after={() => say(sino(n))} done={done} />} />;
 }
 
 export function Dict(p: GameProps) {

@@ -37,11 +37,13 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 ```
 src/
   core/        저장(IndexedDB)·소리·말하기 인식·한국어 도우미·오프라인(서비스 워커)
-  content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳), 읽어 줄 문장
+  content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳, 한글·영어 단계 sym.ts), 읽어 줄 문장
   characters/  캐릭터와 꾸미기 아이템
-  play/        놀이 공통 틀(kit.tsx)과 나라별 놀이, 쓰기판
-  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·마음 단계). 물건 목록은 data.ts
-  screens/     첫 화면, 옷장, 부모 설정, 처음 실행
+  games/       세 나라 공통 틀(types·worlds·map), 숫자 놀이(num/), 한글·영어 놀이(sym/). 놀이 등록부: num/index.ts, sym/index.ts
+  play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도, 쓰기판과 획순(writing/)
+  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, art-pages.ts, music-data.ts
+  screens/     첫 화면, 옷장, 부모 화면(기록·설정), 처음 실행
+  styles/      theme.css(색·모서리·그림자·움직임 값) + 화면별 모양
 tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
 scripts/       자료 만드는 스크립트
 ```

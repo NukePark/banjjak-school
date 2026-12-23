@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="반짝 학교" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#2fb3c6" />
+    <meta name="theme-color" content="#efe6ff" />
     <meta name="description" content="아이가 놀이로 한글·숫자·영어를 배우는 앱" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -16,6 +16,13 @@
   </head>
   <body>
     <div id="app"></div>
+    <!-- 앱이 뜨기 전 잠깐 보이는 첫 장면 -->
+    <div id="splash" style="position:fixed;inset:0;z-index:50;transition:opacity .4s;display:grid;place-items:center;background:linear-gradient(170deg,#ece2ff,#f8e6ff 38%,#ffe9f3 68%,#fff3e2);font:400 34px 'Jua',system-ui,sans-serif;color:#6b47d2">
+      <div style="display:grid;justify-items:center;gap:14px">
+        <svg viewBox="0 0 40 40" width="120" height="120" aria-hidden="true"><polygon points="20,3 24.7,14.5 37,15.4 27.6,23.4 30.6,35.6 20,29 9.4,35.6 12.4,23.4 3,15.4 15.3,14.5" fill="#ffc83d" stroke="#e59d00" stroke-width="2" stroke-linejoin="round" /></svg>
+        <div>반짝 학교</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -17,6 +17,10 @@ export interface Settings {
   voice: 'clips' | 'device';
   /** 효과음 */
   sfx: boolean;
+  /** 시간 약속: 하루에 놀이하는 시간(분). 0이면 정하지 않음 */
+  dailyMin: number;
+  /** 오늘만 더 놀기로 한 시간 (날짜, 분) */
+  extra: { day: string; min: number };
 }
 
 export interface State {
@@ -29,6 +33,11 @@ export interface State {
   /** 지금까지 모은 별 (쓴 별 포함) */
   earned: number;
   numLv: number;
+  /** 한글·영어 나라에서 보고 있는 단계 */
+  korLv: number;
+  engLv: number;
+  /** 마지막으로 놀이를 끝낸 나라 (오늘의 모험이 나라를 번갈아 권하는 데 쓴다) */
+  lastWorld: string;
   /** 놀이별 끝낸 횟수 */
   done: Record<string, number>;
   /** 가진 캐릭터·아이템 id */
@@ -41,7 +50,7 @@ export interface State {
   /** 문제 단위 기록: 'num:36', 'cons:ㄱ', 'en:A' → 맞힘/틀림 (맞춤 출제·부모 화면용) */
   stats: Record<string, { ok: number; miss: number; last: number }>;
   /** 날짜별 기록 */
-  days: Record<string, { plays: number; stars: number }>;
+  days: Record<string, { plays: number; stars: number; sec?: number }>;
   /** 모험 지도 (키: 'num-3' = 숫자 나라 3단계) */
   maps: Record<string, AdventureMap>;
 
@@ -64,6 +73,38 @@ export interface State {
   heartLv: Record<string, number>;
   /** 오늘의 선물(공짜 스티커)을 받은 날짜 */
   giftDay: string;
+  /** 음악실: 별로 산 악기·노래, 노래마다 끝까지 따라 친 횟수 */
+  music: MusicState;
+  /** 동물 농장: 넓이(동물+알 자리), 둥지의 알, 깨어난 동물 */
+  farm: FarmState;
+  /** 색칠 공부: 산 그림·특별 물감, 그림마다 칠한 색, 숫자대로 다 칠해 별을 받은 그림 */
+  art: ArtState;
+}
+
+/** 색칠 공부: pages·paints = 별로 산 그림·특별 물감 id(공짜인 것은 적지 않는다), col = 그림마다 칸에 칠한 물감 id, bonus = 숫자대로 다 칠해 별을 받은 그림 id */
+export interface ArtState { pages: string[]; paints: string[]; col: Record<string, Record<string, string>>; bonus: string[] }
+function normalizeArt(raw: unknown): ArtState {
+  const a = (raw && typeof raw === 'object' ? raw : {}) as Partial<ArtState>;
+  const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])];
+  const col: ArtState['col'] = {};
+  for (const [k, v] of Object.entries(a.col && typeof a.col === 'object' ? a.col : {})) if (v && typeof v === 'object') col[k] = { ...v };
+  return { pages: ids(a.pages), paints: ids(a.paints), col, bonus: ids(a.bonus) };
+}
+
+/** 둥지의 알: a = 동물 id, grow = 품은 뒤 끝낸 놀이 수 */
+export interface FarmEgg { a: string; grow: number }
+/** 농장 동물: food = 먹은 양(자람), meals = 이번 놀이 뒤 먹은 횟수(배부름), prod = 선물(달걀·우유…)까지 센 놀이 수 */
+export interface FarmPet { a: string; food: number; meals: number; prod: number }
+export interface FarmState { size: number; eggs: (FarmEgg | null)[]; pets: FarmPet[] }
+const FARM_SIZE = 6, FARM_NESTS = 3;
+const num0 = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
+function normalizeFarm(raw: unknown): FarmState {
+  const f = (raw && typeof raw === 'object' ? raw : {}) as Partial<FarmState>;
+  const seen = new Set<string>();
+  const fresh = (x: unknown): x is { a: string } => !!x && typeof (x as FarmEgg).a === 'string' && !seen.has((x as FarmEgg).a) && !!seen.add((x as FarmEgg).a);
+  const pets = (Array.isArray(f.pets) ? f.pets : []).filter(fresh).map((p) => ({ a: p.a, food: num0(p.food), meals: num0(p.meals), prod: num0(p.prod) }));
+  const eggs = Array.from({ length: FARM_NESTS }, (_, i) => { const e = Array.isArray(f.eggs) ? f.eggs[i] : null; return fresh(e) ? { a: e.a, grow: num0(e.grow) } : null; });
+  return { size: Math.max(FARM_SIZE, num0(f.size)), eggs, pets };
 }
 
 export type SpaceKind = 'room' | 'yard';
@@ -71,6 +112,13 @@ export type SpaceKind = 'room' | 'yard';
 export interface Placed { k: number; id: string; x: number; y: number; s: number; f?: boolean }
 export interface Space { wall?: string; floor?: string; me?: { x: number; y: number }; items: Placed[] }
 export interface Plot { seed: string; grow: number }
+/** 음악실: inst·songs = 산 악기·노래 id(공짜인 것은 적지 않는다), done = 노래마다 끝까지 따라 친 횟수 */
+export interface MusicState { inst: string[]; songs: string[]; done: Record<string, number> }
+function normalizeMusic(raw: unknown): MusicState {
+  const m = (raw && typeof raw === 'object' ? raw : {}) as Partial<MusicState>;
+  const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])];
+  return { inst: ids(m.inst), songs: ids(m.songs), done: { ...(m.done && typeof m.done === 'object' ? m.done : {}) } };
+}
 
 export interface AdventureMap {
   /** 칸마다 놀이 id. 마지막 칸은 보물 상자(자물쇠) */
@@ -94,10 +142,13 @@ export function defaults(): State {
     createdAt: new Date().toISOString(),
     setupDone: false,
     profile: { name: '', writeName: '' },
-    settings: { rate: 0.9, micLv: 0, writeLv: 0, unlockAll: false, voice: 'clips', sfx: true },
+    settings: { rate: 0.9, micLv: 0, writeLv: 0, unlockAll: false, voice: 'clips', sfx: true, dailyMin: 0, extra: { day: '', min: 0 } },
     stars: 5,
     earned: 0,
     numLv: 1,
+    korLv: 1,
+    engLv: 1,
+    lastWorld: '',
     done: {},
     own: ['mermaid'],
     cur: 'mermaid',
@@ -115,6 +166,9 @@ export function defaults(): State {
     park: {},
     heartLv: {},
     giftDay: '',
+    music: normalizeMusic(null),
+    farm: normalizeFarm(null),
+    art: normalizeArt(null),
   };
 }
 
@@ -146,6 +200,9 @@ export function normalizeState(raw: unknown): State {
     park: { ...(o.park ?? {}) },
     heartLv: { ...(o.heartLv ?? {}) },
     giftDay: typeof o.giftDay === 'string' ? o.giftDay : '',
+    music: normalizeMusic(o.music),
+    farm: normalizeFarm(o.farm),
+    art: normalizeArt(o.art),
   };
 }
 
@@ -239,6 +296,9 @@ export function recordPlay(key: string) {
     const t = (s.days[today()] ??= { plays: 0, stars: 0 });
     t.plays++;
     for (const p of s.plots) if (p) p.grow++;
+    // 동물 농장: 알은 한 칸 더 품고, 동물은 다시 배가 고파지고, 선물까지 한 판 가까워진다
+    for (const e of s.farm.eggs) if (e) e.grow++;
+    for (const p of s.farm.pets) { p.meals = 0; p.prod++; }
   });
 }
 
