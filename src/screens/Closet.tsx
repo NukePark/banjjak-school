@@ -8,6 +8,7 @@ import { LINES } from '../content/lines';
 import { CHARACTERS, charById, charGreeting, colorById, iconValue, mouthOf, type CharDef } from '../characters';
 import { ACCESSORIES, COLORS, FOODS, PART_NAMES, SLOTS, colorItemId, type AccDef, type FoodDef, type Part, type Slot } from '../characters/items';
 import { BackButton, Pic, StarIcon } from '../ui/bits';
+import { ScrollX, ScrollY } from '../ui/scroll';
 import { AccIcon, confirmBuy, notEnough } from '../ui/shop';
 import { HeartGift, HeartsPill } from '../village/hearts';
 import { CharacterView } from '../ui/CharacterView';
@@ -133,7 +134,7 @@ export function Closet() {
         <BackButton onClick={goHome} />
         <h2>옷장</h2>
       </div>
-      <div class="friends">
+      <ScrollX class="friends">
         {CHARACTERS.map((c) => {
           const own = s.own.includes(c.id);
           return (
@@ -143,7 +144,7 @@ export function Closet() {
             </button>
           );
         })}
-      </div>
+      </ScrollX>
       <div class="closet">
         <div class={`scene world-${ch.world}`}>
           <CharacterView ch={ch.id} outfit={owned ? outfit : undefined} />
@@ -174,7 +175,7 @@ export function Closet() {
                   </button>
                 ))}
               </div>
-              <div class="trays">
+              <ScrollY class="trays" fit resetKey={ch.id + tab}>
                 {tab === 'color' && (Object.entries(ch.parts) as [Part, string][]).map(([part, def]) => (
                   <OneTray key={part} icon={<PartIcon part={part} value={def} size={40} />} title={PART_NAMES[part]}>
                     <Tile icon={<PartIcon part={part} value={def} />} label="원래 색" owned worn={!outfit.col[part]} onClick={() => pickColor(part, null)} />
@@ -211,7 +212,7 @@ export function Closet() {
                     </div>
                   </section>
                 )}
-              </div>
+              </ScrollY>
             </>
           ) : (
             <MeetPanel ch={ch} stars={s.stars} onMeet={meet} />

@@ -9,6 +9,8 @@ import { Pic, StarIcon } from '../ui/bits';
 import { CharacterView } from '../ui/CharacterView';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { confetti } from '../ui/fx';
+import { IconBehind, IconFront } from '../ui/icons';
+import { ScrollY } from '../ui/scroll';
 import { FLOORS, PET_ITEMS, SHOP_ITEMS, WALLS, floorById, isGuest, roomItem, wallById, type RoomItem, type RoomTab, type Surface } from './data';
 import { FriendStrip, ItemArt, PlaceTitle, useDance } from './parts';
 
@@ -25,6 +27,26 @@ const DEFAULTS: Record<SpaceKind, { wall: string; floor: string }> = { room: { w
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 export const spaceOf = (ch: string, kind: SpaceKind): Space => state.value.homes[ch]?.[kind] ?? { items: [] };
+
+/* 앞뒤 순서: 놓거나 옮긴 것이 맨 앞으로 온다. 한 번도 옮기지 않은 예전 물건(z 없음)은 예전처럼 아래쪽에 놓인 것이 앞. */
+const ME = { x: 50, y: 66 };
+const itemZ = (p: Placed) => p.z ?? 10 + Math.round(p.y + ((roomItem(p.id)?.w ?? 20) * p.s * H) / 2);
+const meZ = (me: NonNullable<Space['me']>) => me.z ?? 10 + Math.round(me.y + 21);
+const allZ = (sp: Space) => [...sp.items.map(itemZ), meZ(sp.me ?? ME)];
+export const frontZ = (sp: Space) => Math.max(...allZ(sp)) + 1;
+export const backZ = (sp: Space) => Math.min(...allZ(sp)) - 1;
+/**
+ * 화면에 쌓는 순서(z-index). 깔개처럼 바닥에 까는 것은 늘 다른 물건 아래, 그 안에서만 순서를 따진다.
+ * 돌려주는 표: 물건 k → z-index, 방 주인은 'me'
+ */
+export function stackOrder(sp: Space): Map<number | 'me', number> {
+  const flat: { k: number | 'me'; z: number }[] = [], solid: { k: number | 'me'; z: number }[] = [{ k: 'me', z: meZ(sp.me ?? ME) }];
+  for (const p of sp.items) (roomItem(p.id)?.flat ? flat : solid).push({ k: p.k, z: itemZ(p) });
+  const out = new Map<number | 'me', number>();
+  flat.sort((a, b) => a.z - b.z).forEach((e, i) => out.set(e.k, 1 + i));
+  solid.sort((a, b) => a.z - b.z).forEach((e, i) => out.set(e.k, 60 + i));
+  return out;
+}
 
 export function Room() {
   const s = state.value;
@@ -46,6 +68,7 @@ export function Room() {
       fn((home[kind] ??= { items: [] }));
     });
   const selected = space.items.find((i) => i.k === sel);
+  const stack = stackOrder(space);
   const editSel = (fn: (p: Placed) => void) => edit((sp) => { const p = sp.items.find((i) => i.k === sel); if (p) fn(p); });
 
   /** 방에 놓기 (이미 값을 냈거나 가방에서 꺼낸 것) */
@@ -54,7 +77,7 @@ export function Room() {
     edit((sp) => {
       k = sp.items.reduce((m, i) => Math.max(m, i.k), 0) + 1;
       const y = it.y ?? 90 - (it.w * H) / 2;
-      sp.items.push({ k, id: it.id, x: it.flat ? 50 : 26 + ((k * 37) % 49), y, s: 1 });
+      sp.items.push({ k, id: it.id, x: it.flat ? 50 : 26 + ((k * 37) % 49), y, s: 1, z: frontZ(sp) });
     });
     setSel(k);
     sfx.ok();
@@ -153,10 +176,10 @@ export function Room() {
             <div class="surf floor" style={`background:${floor.css}`} />
             {space.items.map((p) => {
               const it = roomItem(p.id);
-              return it ? <PlacedItem key={`${ch}${kind}${p.k}`} p={p} it={it} on={p.k === sel} onSelect={() => setSel(p.k)}
-                onMove={(x, y) => edit((sp) => { const q = sp.items.find((i) => i.k === p.k); if (q) { q.x = x; q.y = y; } })} /> : null;
+              return it ? <PlacedItem key={`${ch}${kind}${p.k}`} p={p} it={it} z={stack.get(p.k) ?? 60} on={p.k === sel} onSelect={() => setSel(p.k)}
+                onMove={(x, y) => edit((sp) => { const q = sp.items.find((i) => i.k === p.k); if (q) { q.z = frontZ(sp); q.x = x; q.y = y; } })} /> : null;
             })}
-            <Owner key={ch + kind} ch={ch} at={space.me ?? { x: 50, y: 66 }} onMove={(x, y) => edit((sp) => { sp.me = { x, y }; })} />
+            <Owner key={ch + kind} ch={ch} at={space.me ?? ME} z={stack.get('me') ?? 60} onMove={(x, y) => edit((sp) => { sp.me = { x, y, z: frontZ(sp) }; })} />
           </div>
           <div class="itembar" aria-hidden={!selected}>
             {selected ? (
@@ -164,6 +187,8 @@ export function Room() {
                 <button class="btn soft" aria-label="작게" onClick={() => { editSel((p) => { p.s = clamp(p.s / 1.2, 0.4, 2.6); }); sfx.pop(); }}>➖</button>
                 <button class="btn soft" aria-label="크게" onClick={() => { editSel((p) => { p.s = clamp(p.s * 1.2, 0.4, 2.6); }); sfx.pop(); }}>➕</button>
                 <button class="btn soft" aria-label="뒤집기" onClick={() => { editSel((p) => { p.f = !p.f; }); sfx.pop(); }}>↔️</button>
+                <button class="btn soft" aria-label="맨 앞으로" onClick={() => { edit((sp) => { const p = sp.items.find((i) => i.k === sel); if (p) p.z = frontZ(sp); }); sfx.pop(); }}><IconFront size={34} /></button>
+                <button class="btn soft" aria-label="맨 뒤로" onClick={() => { edit((sp) => { const p = sp.items.find((i) => i.k === sel); if (p) p.z = backZ(sp); }); sfx.pop(); }}><IconBehind size={34} /></button>
                 <button class="btn soft" aria-label="가방에 넣기" onClick={toBag}><Pic id="backpack" size="sm" /></button>
               </>
             ) : <span class="sub">물건을 끌어서 옮겨요</span>}
@@ -177,59 +202,70 @@ export function Room() {
               </button>
             ))}
           </div>
-          <div class="trays"><section class="tray"><div class="tiles">{tiles}</div></section></div>
+          <ScrollY class="trays" fit resetKey={tab}><section class="tray"><div class="tiles">{tiles}</div></section></ScrollY>
         </div>
       </div>
     </>
   );
 }
 
-/** 끌어서 옮기기: 움직이면 onMove(손을 뗄 때 한 번), 살짝 누르면 onTap */
+/**
+ * 끌어서 옮기기: 움직이면 onMove(손을 뗄 때 한 번), 살짝 누르면 onTap.
+ * 끄는 동안에는 화면을 다시 그리지 않고 그 물건의 transform만 바로 바꾼다
+ * (자리 계산·다시 칠하기 없이 손가락을 매 프레임 따라오게 — 아이패드에서 뚝뚝 끊겨 보이던 것을 고침).
+ */
 function useMovable(at: { x: number; y: number }, onMove: (x: number, y: number) => void, onTap: () => void) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const start = useRef<{ px: number; py: number; w: number; h: number; moved: boolean; last: { x: number; y: number } } | null>(null);
+  const drag = useRef<{ el: HTMLElement; id: number; px: number; py: number; w: number; h: number; ax: number; ay: number; x: number; y: number; moved: boolean } | null>(null);
   const down = (e: PointerEvent) => {
+    if (drag.current) return; // 손가락 하나만
     const el = e.currentTarget as HTMLElement, box = el.parentElement!.getBoundingClientRect();
     try { el.setPointerCapture(e.pointerId); } catch { /* 없음 */ }
-    start.current = { px: e.clientX, py: e.clientY, w: box.width, h: box.height, moved: false, last: at };
+    drag.current = { el, id: e.pointerId, px: e.clientX, py: e.clientY, w: box.width, h: box.height, ax: at.x, ay: at.y, x: at.x, y: at.y, moved: false };
   };
   const move = (e: PointerEvent) => {
-    const st = start.current;
-    if (!st) return;
-    const dx = e.clientX - st.px, dy = e.clientY - st.py;
-    if (!st.moved && Math.hypot(dx, dy) < 8) return;
-    st.moved = true;
-    st.last = { x: clamp(at.x + (dx / st.w) * 100, 2, 98), y: clamp(at.y + (dy / st.h) * 100, 4, 96) };
-    setPos(st.last);
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.px, dy = e.clientY - d.py;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < 8) return;
+      d.moved = true;
+      d.el.classList.add('dragging');
+    }
+    d.x = clamp(d.ax + (dx / d.w) * 100, 2, 98);
+    d.y = clamp(d.ay + (dy / d.h) * 100, 4, 96);
+    d.el.style.transform = `translate(-50%, -50%) translate3d(${(((d.x - d.ax) / 100) * d.w).toFixed(1)}px, ${(((d.y - d.ay) / 100) * d.h).toFixed(1)}px, 0)`;
   };
-  const up = () => {
-    const st = start.current;
-    start.current = null;
-    if (!st) return;
-    if (st.moved) onMove(st.last.x, st.last.y);
-    else onTap();
-    setPos(null);
+  const up = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    d.el.classList.remove('dragging');
+    if (!d.moved) return onTap();
+    // 놓은 자리로 바로 바꿔 두고(깜빡임 없이) 기록한다
+    d.el.style.left = `${d.x}%`;
+    d.el.style.top = `${d.y}%`;
+    d.el.style.transform = '';
+    onMove(d.x, d.y);
   };
-  return { at: pos ?? at, dragging: !!pos, on: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } };
+  // onLostPointerCapture: 손을 뗐다는 신호가 안 오고 끝나는 경우(다른 앱으로 넘어감 등)에도 끌기를 끝낸다
+  return { on: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onLostPointerCapture: up } };
 }
 
-function PlacedItem({ p, it, on, onSelect, onMove }: { p: Placed; it: RoomItem; on: boolean; onSelect: () => void; onMove: (x: number, y: number) => void }) {
+function PlacedItem({ p, it, z, on, onSelect, onMove }: { p: Placed; it: RoomItem; z: number; on: boolean; onSelect: () => void; onMove: (x: number, y: number) => void }) {
   const [hop, setHop] = useState(0);
   const m = useMovable(p, (x, y) => { onSelect(); onMove(x, y); sfx.pop(); }, () => { onSelect(); setHop((h) => h + 1); sfx.pop(); if (it.name) say(it.name); });
-  const w = it.w * p.s;
-  const z = it.flat ? 1 : 10 + Math.round(m.at.y + (w * H) / 2) + (m.dragging ? 200 : 0);
   return (
-    <div class={`placed ${on ? 'on' : ''} ${it.flat ? 'flat' : ''}`} data-placed={p.id} style={`left:${m.at.x}%;top:${m.at.y}%;width:${w}%;z-index:${z}`} {...m.on}>
+    <div class={`placed ${on ? 'on' : ''} ${it.flat ? 'flat' : ''}`} data-placed={p.id} style={`left:${p.x}%;top:${p.y}%;width:${it.w * p.s}%;z-index:${z}`} {...m.on}>
       <span key={hop} class={hop ? 'hop1' : ''}><span class={`flipper ${p.f ? 'flip' : ''}`}><ItemArt item={it} /></span></span>
     </div>
   );
 }
 
-function Owner({ ch, at, onMove }: { ch: string; at: { x: number; y: number }; onMove: (x: number, y: number) => void }) {
+function Owner({ ch, at, z, onMove }: { ch: string; at: { x: number; y: number }; z: number; onMove: (x: number, y: number) => void }) {
   const d = useDance(ch);
   const m = useMovable(at, onMove, () => d.go());
   return (
-    <div class="placed owner" aria-label={charById(ch).name} style={`left:${m.at.x}%;top:${m.at.y}%;z-index:${10 + Math.round(m.at.y + 21) + (m.dragging ? 200 : 0)}`} {...m.on}>
+    <div class="placed owner" aria-label={charById(ch).name} style={`left:${at.x}%;top:${at.y}%;z-index:${z}`} {...m.on}>
       <span class={d.cls}><CharacterView ch={ch} outfit={state.value.eq[ch]} /></span>
     </div>
   );

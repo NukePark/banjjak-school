@@ -10,6 +10,7 @@ import { curLevel, gameOf, worldDef } from '../games/worlds';
 import { BackButton, Pic } from '../ui/bits';
 import { toast } from '../ui/fx';
 import { IconLock } from '../ui/icons';
+import { ScrollX } from '../ui/scroll';
 import { goHome, goWorld, play, type World } from '../ui/router';
 import { AdventureMapView } from './adventure';
 import { timeUp } from '../core/usage';
@@ -44,7 +45,7 @@ export function WorldScreen({ world }: { world: World }) {
           <button class={`modetab ${mode === 'free' ? 'on' : ''}`} onClick={() => setTab('free')}><Pic id="cards" size="sm" /> 놀이 고르기</button>
         </div>
       </div>
-      <div class="levels">
+      <ScrollX class="levels">
         {def.levels.map((l) => {
           const why = def.locked?.(l.n) ?? null;
           const stars = Math.min(3, s.maps[mapKey(world, l.n)]?.made ?? 0);
@@ -64,7 +65,7 @@ export function WorldScreen({ world }: { world: World }) {
             </button>
           );
         })}
-      </div>
+      </ScrollX>
       {mode === 'map' ? (
         map ? <AdventureMapView def={def} lv={lv} map={map} /> : null
       ) : (

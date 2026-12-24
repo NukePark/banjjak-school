@@ -8,7 +8,7 @@ import { callName } from '../core/korean';
 import { charById } from '../characters';
 import { pick } from '../core/random';
 import { LINES, PRAISE, starsCollected, STARS_RANGE } from '../content/lines';
-import { listenOnce, micUsable } from '../core/listen';
+import { listenOnce, micUsable, stopListening } from '../core/listen';
 import { makePad, type Pad } from './writing/pad';
 import { confetti, feel, flyStars, mood, toast } from '../ui/fx';
 import { BackButton, IconMic, IconSpeaker, Pic, SpeakerButton, StarIcon } from '../ui/bits';
@@ -262,6 +262,8 @@ export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
   const tries = useRef(0);
   const fin = useRef(false);
   useEffect(() => { say(self ? LINES.sayAndTap : LINES.pressMic); }, []);
+  // 듣는 도중에 화면을 나가면 마이크를 바로 끈다 (켜진 채로는 다른 소리가 작게 들린다)
+  useEffect(() => () => { fin.current = true; stopListening(); }, []);
 
   const toSelf = () => {
     setSelf(true);
@@ -277,6 +279,8 @@ export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
     setBusy(false);
     if (fin.current) return;
     if (alts === null) return toSelf();
+    // 듣는 도중에 "정답 듣기"를 눌러 마이크가 꺼졌다 → 틀린 것으로 세지 않고 다시 기다린다
+    if (alts === 'stopped') return setMsg('마이크를 누르고 말해 봐!');
     if (ok(alts)) {
       fin.current = true;
       setMsg('딩동댕! 정확해!');

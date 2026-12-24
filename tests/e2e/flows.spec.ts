@@ -55,6 +55,7 @@ test('두 번 틀리면 정답을 보여 주고 넘어간다', async ({ page }) 
 });
 
 test('한글·영어 나라: 모험 지도가 나오고, 놀이 고르기의 모든 놀이 화면이 열리며 넘치지 않는다', async ({ page }) => {
+  test.setTimeout(180_000); // 놀이 30개쯤을 차례로 열어 본다
   await setup(page);
   for (const world of ['한글 나라', '영어 나라']) {
     await page.getByRole('button', { name: '처음 화면' }).click();

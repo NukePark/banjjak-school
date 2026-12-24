@@ -47,6 +47,28 @@ header h1 { font-size: clamp(22px, 3.4vw, 28px); margin: 0; flex: 1; font-weight
 main { max-width: 1160px; margin: 0 auto; padding: 8px calc(18px + var(--safe-r)) calc(24px + var(--safe-b)) calc(18px + var(--safe-l)); }
 /* 화면이 바뀔 때 살짝 떠오른다 */
 .screen { animation: screen-in .32s var(--ease) both; }
+
+/* ---------- 넘기는 칸과 "더 있어요" 화살표 (src/ui/scroll.tsx) ----------
+   스크롤은 이 두 이름만 맡는다. 다른 곳에 overflow: auto를 따로 쓰지 않는다(아이가 더 있는 줄 모른다). */
+.scrolly { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.scrollx::-webkit-scrollbar { display: none; }
+.scrollwrap { position: relative; min-width: 0; }
+/* 단추(누르는 자리)는 가만히 있고, 안의 동그라미만 통통 튄다 */
+.more-btn { position: absolute; left: 50%; bottom: 10px; z-index: 4; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%; }
+.more-btn i { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(#ff8fc2, var(--pink)); box-shadow: 0 5px 0 var(--pink-d), 0 0 0 4px #fff, 0 10px 18px rgba(80, 50, 140, .28); animation: more-bob .7s ease-in-out infinite alternate; }
+.more-btn:active i { filter: brightness(.94); }
+.more-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; z-index: 3; pointer-events: none; border-radius: 0 0 24px 24px; background: linear-gradient(rgba(126, 87, 214, 0), rgba(126, 87, 214, .26)); }
+.more-btn.side { left: auto; right: 2px; top: 50%; bottom: auto; width: 56px; height: 56px; margin: -32px 0 0; }
+.more-btn.side i { animation-name: more-nudge; }
+.more-fade.side { left: auto; top: 0; width: 84px; height: auto; border-radius: 0 20px 20px 0; background: linear-gradient(90deg, rgba(126, 87, 214, 0), rgba(126, 87, 214, .24)); }
+.page-more { position: fixed; left: 0; right: 0; bottom: 0; height: 104px; z-index: 6; pointer-events: none; background: linear-gradient(rgba(126, 87, 214, 0), rgba(126, 87, 214, .24)); animation: ov-in .25s both; }
+.page-more .more-btn { pointer-events: auto; bottom: calc(14px + var(--safe-b)); }
+/* 놀이 중: 가운데에는 보기·쓰기 칸이 있으니 오른쪽 구석에, 보이기만 하고 손가락은 통과 */
+.page-more.passive { background: none; }
+.page-more.passive .more-btn { pointer-events: none; left: auto; right: calc(16px + var(--safe-r)); margin-left: 0; }
+@keyframes more-bob { from { transform: translateY(-7px); } to { transform: translateY(5px); } }
+@keyframes more-nudge { from { transform: translateX(-6px); } to { transform: translateX(4px); } }
 @keyframes screen-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- 공통 단추 ---------- */
@@ -125,7 +147,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 8px calc(18px + var(--safe-r)
 /* ---------- 나라 화면 ---------- */
 .wtitle { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
 .wtitle h2, .ph { margin: 0; font-size: clamp(26px, 4vw, 34px); font-weight: 400; color: var(--ink); }
-.levels { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 12px; margin: 0 -4px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.levels { display: flex; gap: 10px; padding: 6px 4px 12px; margin: 0 -4px 6px; }
 .levels::-webkit-scrollbar { display: none; }
 .lv { position: relative; flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 8px; min-height: 68px; border-radius: var(--r-full); background: rgba(255, 255, 255, .78); font-size: 19px; box-shadow: 0 4px 0 #e3d8ff; text-align: left; transition: transform .15s var(--spring); }
 .lv-badge { min-width: 52px; height: 52px; padding: 0 10px; border-radius: var(--r-full); background: var(--purple-l); color: var(--purple-d); display: grid; place-items: center; font-size: 23px; font-weight: 500; white-space: nowrap; }
@@ -168,6 +190,16 @@ main { max-width: 1160px; margin: 0 auto; padding: 8px calc(18px + var(--safe-r)
 .stage { position: relative; background: linear-gradient(#ffffff, #fdfbff); border-radius: var(--r-xl); padding: 22px; min-height: min(62vh, 640px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; box-shadow: 0 0 0 5px rgba(255, 255, 255, .7), var(--sh-2); animation: stage-in .36s var(--ease) both; }
 @keyframes stage-in { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 .stage.short { min-height: 240px; }
+/* 낮은 가로 화면(아이패드 9.7형·미니): 놀이가 한 화면에 다 들어오게 조금씩 줄인다 (아래로 넘치면 아이가 못 본다) */
+@media (orientation: landscape) and (max-height: 800px) {
+  .stage { padding: 16px 22px; gap: 12px; }
+  .stage .pic-lg.photo { width: 168px; height: 168px; }
+  .stage .bigl { font-size: 124px; }
+  .stage .bigl.wordl { font-size: 96px; }
+  .stage .mic { width: 112px; height: 112px; }
+  .stage .cbody { gap: 6px; }
+  .stage .things .pic-md { width: 68px; height: 68px; }
+}
 .qtext { font-size: clamp(24px, 3.6vw, 32px); display: flex; align-items: center; gap: 12px; justify-content: center; flex-wrap: wrap; color: var(--ink); }
 .choices { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
 .ch { min-width: 120px; min-height: 120px; padding: 8px 20px; border-radius: var(--r-lg); background: #fff; color: var(--ink); font-size: 54px; line-height: 1; border: 4px solid var(--purple-l); box-shadow: 0 8px 0 #d9ccff; display: inline-grid; place-items: center; transition: transform .12s var(--ease), box-shadow .12s; }
@@ -551,7 +583,7 @@ input[type='range'] { accent-color: var(--pink); height: 36px; }
 
 .closet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .closet { grid-template-columns: minmax(0, 1fr); } }
-.friends { display: flex; gap: 10px; overflow-x: auto; padding: 6px 4px 14px; margin: 0 -4px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.friends { display: flex; gap: 10px; padding: 6px 4px 14px; margin: 0 -4px 4px; }
 .friends::-webkit-scrollbar { display: none; }
 .friend { flex: none; position: relative; width: 84px; height: 104px; border-radius: 24px; border: 4px solid #fff; padding: 0; overflow: hidden; background: var(--card); box-shadow: 0 4px 0 #e3d8ff; transition: transform .15s var(--spring); }
 .friend-bg { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
@@ -580,7 +612,7 @@ input[type='range'] { accent-color: var(--pink); height: 36px; }
 .cattab small { font-size: 12px; color: var(--soft); white-space: nowrap; }
 .cattab.on { background: #fff; box-shadow: 0 5px 0 var(--purple-d), 0 0 0 3px var(--purple); transform: translateY(-2px); }
 .cattab .part-icon { width: 40px; height: 40px; }
-.trays { display: grid; gap: 14px; max-height: calc(100dvh - 330px); overflow-y: auto; padding: 2px 4px 12px 2px; -webkit-overflow-scrolling: touch; }
+.trays { display: grid; gap: 14px; max-height: calc(100dvh - 330px); padding: 2px 4px 12px 2px; }
 .tray { background: rgba(255, 255, 255, .92); border-radius: 28px; padding: 12px 12px 14px; box-shadow: var(--sh-1); }
 .tray-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 21px; }
 .tray-head b { font-weight: 400; }

@@ -6,6 +6,7 @@ import { pick } from '../core/random';
 import { mutate, state, today } from '../core/store';
 import { LINES } from '../content/lines';
 import { Dialog, Pic, StarIcon } from '../ui/bits';
+import { ScrollX } from '../ui/scroll';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { closeModal, openModal } from '../ui/router';
 import { confetti } from '../ui/fx';
@@ -59,7 +60,7 @@ export function Stickers() {
   return (
     <>
       <PlaceTitle title="스티커북"><div class="modetabs total"><Pic id="ribbon" size="sm" /> {s.stickers.length} / {STICKER_PAGES.reduce((n, p) => n + p.list.length, 0)}</div></PlaceTitle>
-      <div class="pagetabs">
+      <ScrollX class="pagetabs">
         {STICKER_PAGES.map((p, i) => {
           const have = p.list.length - lacking(p).length;
           return (
@@ -68,7 +69,7 @@ export function Stickers() {
             </button>
           );
         })}
-      </div>
+      </ScrollX>
       <div class="album" style={`--pg:${page.bg}`}>
         <div class="album-head">
           <h3>{page.name}</h3>

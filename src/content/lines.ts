@@ -160,6 +160,7 @@ export const LINES = {
   findPicture: '그림을 찾아 봐!',
   missingLetter: '빈 칸에 들어갈 글자를 찾아 봐!',
   pairFind: '짝꿍 작은 글자를 찾아 봐!',
+  pairFindBig: '짝꿍 큰 글자를 찾아 봐!',
   cookTarget: '이 글자를 만들어 보자!',
   cookPick: '자음 하나, 모음 하나를 냄비에 넣어 봐!',
   cookOther: '어, 다른 글자가 됐네! 다시 해 볼까?',

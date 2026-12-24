@@ -20,3 +20,8 @@ export const IconEraser = ({ size }: P) => <I size={size}><path d="M4 16.500l9-9
 export const IconUndo = ({ size }: P) => <I size={size}><path d="M8.500 8H15a4.500 4.500 0 010 9H9" /><path d="M11.500 4.500L8 8l3.500 3.500" /></I>;
 export const IconChart = ({ size }: P) => <I size={size}><path d="M4 20V10M10 20V4M16 20v-7M21 20H3" /></I>;
 export const IconClock = ({ size }: P) => <I size={size}><circle cx="12" cy="12" r="8.500" /><path d="M12 7.500V12l3 2" /></I>;
+/** 맨 앞으로 / 맨 뒤로: 겹친 네모 둘 중 칠해진 쪽이 고른 물건 */
+export const IconFront = ({ size }: P) => <I size={size}><rect x="3.500" y="3.500" width="12" height="12" rx="3" /><rect x="8.500" y="8.500" width="12" height="12" rx="3" fill="currentColor" /></I>;
+export const IconBehind = ({ size }: P) => <I size={size}><rect x="3.500" y="3.500" width="12" height="12" rx="3" fill="currentColor" stroke="none" opacity=".55" /><rect x="8.500" y="8.500" width="12" height="12" rx="3" fill="#fff" /></I>;
+export const IconDown = ({ size }: P) => <I size={size}><path d="M5.500 9.500L12 16l6.500-6.500" /></I>;
+export const IconUp = ({ size }: P) => <I size={size}><path d="M5.500 14.500L12 8l6.500 6.500" /></I>;

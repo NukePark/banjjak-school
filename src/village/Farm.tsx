@@ -7,6 +7,7 @@ import { native } from '../core/korean';
 import { mutate, state, type FarmPet } from '../core/store';
 import { LINES } from '../content/lines';
 import { Dialog, Pic, StarIcon, picUrl } from '../ui/bits';
+import { ScrollY } from '../ui/scroll';
 import { startDrag } from '../ui/drag';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { closeModal, openModal } from '../ui/router';
@@ -149,7 +150,7 @@ function EggShop({ nest }: { nest: number }) {
     <Dialog>
       <div class="farm farm-shop">
         <h3>동물 친구들 <span class="sub">{f.pets.length} / {FARM_ANIMALS.length}</span></h3>
-        <div class="tiles eggtiles">
+        <ScrollY class="tiles eggtiles">
           {FARM_ANIMALS.map((a) => {
             const pet = f.pets.find((p) => p.a === a.id);
             const warm = f.eggs.some((e) => e?.a === a.id);
@@ -164,7 +165,7 @@ function EggShop({ nest }: { nest: number }) {
               </button>
             );
           })}
-        </div>
+        </ScrollY>
         <button class="btn soft" onClick={closeModal}>닫기</button>
       </div>
     </Dialog>
@@ -187,7 +188,7 @@ function FeedShop({ onBought }: { onBought: (id: string) => void }) {
     <Dialog>
       <div class="farm farm-shop">
         <h3>무슨 먹이를 살까?</h3>
-        <div class="tiles feedtiles">
+        <ScrollY class="tiles feedtiles">
           {FEEDS.map((x) => (
             <button key={x.id} class={`tile ${favs.has(x.id) ? 'fav' : ''}`} data-item={`feed-${x.id}`} aria-label={`${x.name} 먹이`} onClick={() => buy(x)}>
               <Pic id={x.id} size="md" />
@@ -196,7 +197,7 @@ function FeedShop({ onBought }: { onBought: (id: string) => void }) {
               {favs.has(x.id) && <span class="favmark" aria-hidden="true">♥</span>}
             </button>
           ))}
-        </div>
+        </ScrollY>
         <button class="btn soft" onClick={closeModal}>닫기</button>
       </div>
     </Dialog>

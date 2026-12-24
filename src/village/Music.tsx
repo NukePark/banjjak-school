@@ -7,6 +7,7 @@ import { fanfare, playDrum, playNote, riff, stopAll, type DrumId, type Timbre } 
 import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
 import { Pic, StarIcon } from '../ui/bits';
+import { ScrollX } from '../ui/scroll';
 import { CharacterView } from '../ui/CharacterView';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { confetti } from '../ui/fx';
@@ -407,7 +408,7 @@ export function Music() {
               <button class="btn soft mu-hbtn" aria-label="그만하기" onClick={() => { stopSong(); stopAll(); hush(); setSong(null); sfx.pop(); }}>✕</button>
             </div>
           ) : (
-            <div class="mu-songs">
+            <ScrollX class="mu-songs" wrap="mu-songs-wrap">
               {SONGS.map((sg) => {
                 const own = hasSong(m, sg.id);
                 return (
@@ -417,7 +418,7 @@ export function Music() {
                   </button>
                 );
               })}
-            </div>
+            </ScrollX>
           )}
         </div>
         <Surface key={inst} inst={inst} lit={lit} step={step} onKey={onKey} api={api} />

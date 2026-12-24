@@ -43,10 +43,19 @@ src/
   play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도, 쓰기판과 획순(writing/)
   village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, art-pages.ts, music-data.ts
   screens/     첫 화면, 옷장, 부모 화면(기록·설정), 처음 실행
+  ui/          공통 부품: 그림·단추(bits), 아이콘(icons), 효과(fx), 넘기는 칸과 "더 있어요" 화살표(scroll)
   styles/      theme.css(색·모서리·그림자·움직임 값) + 화면별 모양
 tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
 scripts/       자료 만드는 스크립트
 ```
+
+## 스크롤되는 곳을 만들 때
+
+글을 못 읽는 아이는 목록이 잘려 있어도 아래에 더 있는 줄 모른다. 그래서 스크롤은 `src/ui/scroll.tsx`의 부품으로만 만든다.
+
+- `<ScrollY class="…">`(위아래), `<ScrollX class="…">`(옆): 더 있으면 통통 튀는 화살표가 뜨고, 누르면 넘겨 준다. `fit`을 주면 칸의 아래 끝을 화면 아래 끝에 맞춘다(화면도 칸도 넘어가는 "두 겹 스크롤" 방지).
+- 화면 전체가 아래로 길 때는 `App`의 `<PageMore />`가 화면 아래에 화살표를 띄운다. 놀이 화면은 되도록 한 화면에 다 들어오게 만든다.
+- CSS에 `overflow: auto`를 따로 쓰지 않는다. `tests/e2e/feedback.spec.ts`가 화살표 없는 스크롤을 찾아 막는다.
 
 ## 배포
 

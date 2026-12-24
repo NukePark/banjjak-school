@@ -55,16 +55,51 @@ function audioEl() {
 }
 
 /**
- * 아이패드 소리 방식 정하기(사파리 16.4+). 마이크를 쓰고 나면 아이패드가 "통화용" 소리로 바꿔 두어
- * 그 뒤의 말이 작게 들린다. 마이크를 쓸 때만 'auto', 나머지는 늘 'playback'으로 되돌린다.
+ * 아이패드 소리 방식 정하기(사파리 16.4+). 마이크를 쓰는 동안 아이패드는 "통화용" 소리로 바꿔
+ * 말·효과음이 작게 들린다. 마이크를 쓸 때만 'auto', 나머지는 늘 'playback'으로 되돌린다.
  */
-export function setAudioSession(type: 'playback' | 'auto') {
+function setAudioSession(type: 'playback' | 'auto') {
   try {
     const s = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (s && s.type !== type) s.type = type;
   } catch {
     /* 없음 */
   }
+}
+
+/** 마이크가 켜져 있는 동안: 그 마이크를 끄는 함수 (core/listen.ts가 넣는다) */
+let micStop: (() => void) | null = null;
+let micTimers: ReturnType<typeof setTimeout>[] = [];
+export const micOn = () => !!micStop;
+/** 마이크를 켜기 직전에 부른다 */
+export function micStarted(stop: () => void) {
+  micTimers.forEach(clearTimeout);
+  micTimers = [];
+  micStop = stop;
+  setAudioSession('auto');
+}
+/**
+ * 마이크가 꺼졌을 때 부른다. 소리 방식을 되돌리는 일이 한 번에 안 먹는 때가 있어(마이크가 완전히 꺼지기 전 등)
+ * 조금 뒤에 두 번 더 확인한다. 효과음 쪽(AudioContext)도 멈춰 있으면 다시 깨운다.
+ */
+export function micEnded() {
+  micStop = null;
+  const back = () => {
+    if (micStop) return;
+    setAudioSession('playback');
+    ctx();
+  };
+  back();
+  micTimers.forEach(clearTimeout);
+  micTimers = [setTimeout(back, 300), setTimeout(back, 1200)];
+}
+/**
+ * 소리를 내기 직전에 부른다: 마이크가 아직 켜져 있으면 먼저 끄고(켜진 채로 내는 소리는 작게 들린다),
+ * 소리 방식이 'playback'인지 다시 본다.
+ */
+function readyToPlay() {
+  if (micStop) micStop();
+  else setAudioSession('playback');
 }
 
 // 아이패드는 첫 터치 때 소리를 "허락"받아야 이후 자동 재생이 된다
@@ -140,6 +175,7 @@ async function playClips(ids: string[], token: number): Promise<boolean> {
     a.addEventListener('pause', onPause);
     // 끝났다는 신호가 안 와도 말 길이만큼 지나면 넘어간다
     const guard = setTimeout(finish, seconds * 1000 + 2500);
+    readyToPlay();
     a.src = url;
     a.defaultPlaybackRate = rate;
     a.playbackRate = rate;
@@ -193,6 +229,7 @@ function synth(text: string, lang: Lang, token: number): Promise<void> {
       u.pitch = 1.12;
       u.onend = done;
       u.onerror = done;
+      readyToPlay();
       speechSynthesis.speak(u);
       setTimeout(done, 1600 + text.length * 170);
     } catch {
@@ -224,6 +261,8 @@ export function hush() {
 
 /** 조각들을 차례로 읽는다. 새로 say를 부르면 앞의 말은 끊긴다. */
 export async function say(...parts: Part[]): Promise<void> {
+  // 화면 테스트가 "무슨 말을 했는지" 볼 수 있게 (window.__said = [] 를 만들어 두면 거기에 적는다)
+  (globalThis as { __said?: string[] }).__said?.push(parts.map((p) => (typeof p === 'string' ? p : p.en)).join(' | '));
   hush();
   const token = speakToken;
   speaking = true;
@@ -274,7 +313,8 @@ let AC: AudioContext | null = null;
 function ctx() {
   try {
     AC ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume();
+    // 'suspended'뿐 아니라 아이패드의 'interrupted'(마이크·전화 뒤)에서도 다시 깨운다
+    if (AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => { /* 없음 */ });
   } catch {
     AC = null;
   }
@@ -284,6 +324,7 @@ function ctx() {
 export const audioCtx = () => ctx();
 function tone(fs: number[], dur = 0.12, type: OscillatorType = 'sine') {
   if (!state.value.settings.sfx) return;
+  if (!micStop) setAudioSession('playback');
   const ac = ctx();
   if (!ac) return;
   const t = ac.currentTime;

@@ -9,6 +9,7 @@ import { CHARACTERS, charById } from '../characters';
 import { BackButton, Pic } from '../ui/bits';
 import { CharacterView } from '../ui/CharacterView';
 import { goVillage } from '../ui/router';
+import { ScrollX } from '../ui/scroll';
 import { DRAWINGS } from './drawings';
 import { ArtFrame } from './art-view';
 import { dancesFor, heartLevel, roomItem, type RoomItem } from './data';
@@ -60,14 +61,14 @@ export const myFriends = () => {
 export function FriendStrip({ cur, onPick, badge }: { cur?: string; onPick: (id: string) => void; badge?: (id: string) => ComponentChildren }) {
   const s = state.value;
   return (
-    <div class="friends">
+    <ScrollX class="friends">
       {CHARACTERS.filter((c) => s.own.includes(c.id)).map((c) => (
         <button key={c.id} class={`friend ${c.id === cur ? 'on' : ''}`} aria-label={c.name} onClick={() => { sfx.pop(); onPick(c.id); }}>
           <span class={`friend-bg world-${c.world}`}><CharacterView ch={c.id} outfit={s.eq[c.id]} /></span>
           {badge?.(c.id)}
         </button>
       ))}
-    </div>
+    </ScrollX>
   );
 }
 

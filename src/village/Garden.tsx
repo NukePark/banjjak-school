@@ -5,6 +5,7 @@ import { native } from '../core/korean';
 import { mutate, state, type Plot } from '../core/store';
 import { growMore, LINES } from '../content/lines';
 import { Dialog, Pic, StarIcon } from '../ui/bits';
+import { ScrollY } from '../ui/scroll';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { closeModal, openModal } from '../ui/router';
 import { confetti, toast } from '../ui/fx';
@@ -129,7 +130,7 @@ function SeedShop({ onPick }: { onPick: (s: Seed) => void }) {
   return (
     <Dialog>
       <h3>무슨 씨앗을 심을까?</h3>
-      <div class="tiles seedtiles">
+      <ScrollY class="tiles seedtiles">
         {SEEDS.map((x) => (
           <button key={x.id} class="tile" data-item={`seed-${x.id}`} aria-label={`${x.name} 씨앗`} onClick={() => onPick(x)}>
             <Pic id={x.id} size="md" />
@@ -138,7 +139,7 @@ function SeedShop({ onPick }: { onPick: (s: Seed) => void }) {
             <span class="cost"><StarIcon size={16} />{x.cost}</span>
           </button>
         ))}
-      </div>
+      </ScrollY>
       <button class="btn soft" onClick={closeModal}>닫기</button>
     </Dialog>
   );

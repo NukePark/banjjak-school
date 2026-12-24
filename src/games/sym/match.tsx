@@ -69,13 +69,14 @@ export function SymPairs(p: SymProps) {
   return (
     <Round {...roundProps(p)} qs={symsFor(lv, p.count)} itemKey={(s) => s.key}
       render={(s, done) => {
-        // 큰 글자를 보고 작은 글자 찾기, 가끔은 거꾸로
+        // 큰 글자를 보고 작은 글자 찾기, 가끔은 거꾸로. 화면의 글과 읽어 주는 말은 늘 같은 쪽으로(부모 제보: 글은 "큰 글자", 말은 "작은 글자")
         const toLower = Math.random() < 0.7;
         const show = (x: Sym) => (toLower ? x.pair! : x.text);
+        const ask = toLower ? { text: '짝꿍 작은 글자는?', line: LINES.pairFind } : { text: '짝꿍 큰 글자는?', line: LINES.pairFindBig };
         return (
-          <ChoiceQ prompt={toLower ? '짝꿍 작은 글자는?' : '짝꿍 큰 글자는?'}
+          <ChoiceQ prompt={ask.text}
             visual={<div class="bigl">{toLower ? s.text : s.pair}</div>}
-            speak={() => say(...s.say, LINES.pairFind)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
+            speak={() => say(...s.say, ask.line)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
             choices={choicesFor(lv, s, 3).map((x) => ({ v: x.text, label: <span class="lt">{show(x)}</span>, cls: 'lt' }))}
             answer={s.text} done={done} />
         );

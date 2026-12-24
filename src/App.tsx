@@ -3,6 +3,7 @@ import { childName, starBump, state } from './core/store';
 import { unlockAudio } from './core/audio';
 import { goHome, modal, route, type Route } from './ui/router';
 import { Toasts } from './ui/fx';
+import { PageMore } from './ui/scroll';
 import { IconGear, IconHome, StarIcon } from './ui/bits';
 import { trackUsage } from './core/usage';
 import { Home } from './screens/Home';
@@ -89,6 +90,7 @@ export function App() {
         <div class="screen" key={screenKey(route.value)}><Screen /></div>
       </main>
       {modal.value}
+      <PageMore hidden={!!modal.value} passive={route.value.name === 'play'} />
       <Toasts />
     </>
   );

@@ -144,6 +144,7 @@ const MIC_NOTE: Record<string, string> = {
   ok: '쓸 수 있어 보여요. 처음 누를 때 마이크 허용을 눌러 주세요. (인터넷이 필요할 수 있어요)',
   blocked: '이번 실행에서는 쓸 수 없어요(권한 거부 또는 인터넷 없음). 말하기 놀이는 말한 뒤 동그라미를 누르는 방식으로 바뀝니다.',
   none: '이 브라우저에서는 쓸 수 없어요. 말하기 놀이는 말한 뒤 동그라미를 누르는 방식으로 바뀝니다.',
+  off: '꺼 두었어요. 말하기 놀이는 말한 뒤 동그라미를 누르는 방식으로 해요.',
 };
 
 function Settings() {
@@ -204,6 +205,7 @@ function Settings() {
           {LEVELS.map((t, i) => <option key={i} value={i}>{t}</option>)}
         </select>
       </label>
+      <label class="chk"><input type="checkbox" checked={s.settings.mic !== false} onChange={(e) => set((st) => (st.settings.mic = e.currentTarget.checked))} /> 말하기 놀이에서 마이크 쓰기 (끄면 "말하고 ⭕ 누르기"로 해요)</label>
       <label class="chk"><input type="checkbox" checked={s.settings.sfx} onChange={(e) => set((st) => (st.settings.sfx = e.currentTarget.checked))} /> 효과음</label>
       <label class="chk"><input type="checkbox" checked={s.settings.unlockAll} onChange={(e) => set((st) => (st.settings.unlockAll = e.currentTarget.checked))} /> 숫자 6·7단계 바로 열기</label>
 

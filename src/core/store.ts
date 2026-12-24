@@ -9,6 +9,8 @@ export interface Settings {
   rate: number;
   /** 말하기 판정 0 너그럽게 / 1 보통 / 2 정확하게 */
   micLv: number;
+  /** 말하기 놀이에서 마이크 쓰기. 끄면 늘 "말하고 ⭕ 누르기" */
+  mic: boolean;
   /** 쓰기 판정 0 너그럽게 / 1 보통 / 2 정확하게 */
   writeLv: number;
   /** 숫자 6·7단계 바로 열기 */
@@ -108,9 +110,9 @@ function normalizeFarm(raw: unknown): FarmState {
 }
 
 export type SpaceKind = 'room' | 'yard';
-/** 놓은 물건 하나: x, y는 화면 안 위치(%), s는 크기 배율, f는 좌우 뒤집기 */
-export interface Placed { k: number; id: string; x: number; y: number; s: number; f?: boolean }
-export interface Space { wall?: string; floor?: string; me?: { x: number; y: number }; items: Placed[] }
+/** 놓은 물건 하나: x, y는 화면 안 위치(%), s는 크기 배율, f는 좌우 뒤집기, z는 앞뒤 순서(클수록 앞. 놓거나 옮길 때마다 맨 앞이 된다) */
+export interface Placed { k: number; id: string; x: number; y: number; s: number; f?: boolean; z?: number }
+export interface Space { wall?: string; floor?: string; me?: { x: number; y: number; z?: number }; items: Placed[] }
 export interface Plot { seed: string; grow: number }
 /** 음악실: inst·songs = 산 악기·노래 id(공짜인 것은 적지 않는다), done = 노래마다 끝까지 따라 친 횟수 */
 export interface MusicState { inst: string[]; songs: string[]; done: Record<string, number> }
@@ -142,7 +144,7 @@ export function defaults(): State {
     createdAt: new Date().toISOString(),
     setupDone: false,
     profile: { name: '', writeName: '' },
-    settings: { rate: 0.9, micLv: 0, writeLv: 0, unlockAll: false, voice: 'clips', sfx: true, dailyMin: 0, extra: { day: '', min: 0 } },
+    settings: { rate: 0.9, micLv: 0, mic: true, writeLv: 0, unlockAll: false, voice: 'clips', sfx: true, dailyMin: 0, extra: { day: '', min: 0 } },
     stars: 5,
     earned: 0,
     numLv: 1,
