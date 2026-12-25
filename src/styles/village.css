@@ -79,8 +79,13 @@
 .surf.floor { top: 64%; bottom: 0; }
 .homescene[data-space='room'] .surf.floor { border-top: 8px solid #fff; }
 .placed { position: absolute; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
-/* 끄는 동안: 따로 떠 있는 층으로 올려 transform만으로 옮긴다 (맨 위에 보이게) */
-.placed.dragging { z-index: 999 !important; will-change: transform; cursor: grabbing; }
+/* 손을 댄 물건: 따로 떠 있는 층으로 올려 transform만으로 옮긴다. 끌기 시작하면 맨 위에 보이게 */
+.placed.held { will-change: transform; }
+.placed.dragging { z-index: 999 !important; cursor: grabbing; }
+/* 끄는 동안에는 방 안의 움직이는 그림(친구의 동물·반짝이 장식)을 멈춘다. 움직일 때마다 방 전체가 다시 칠해져 끄는 물건이 끊겨 보였다 */
+.homescene.moving svg * { animation-play-state: paused !important; }
+/* 액자·인형·동상 속 친구의 장식은 작아서 보이지도 않으니 늘 멈춰 둔다 (방이 쉬지 않고 다시 칠해지지 않게) */
+.homescene .friend-item:not(.visit) svg * { animation: none !important; }
 .placed img, .placed svg { pointer-events: none; -webkit-user-drag: none; }
 .placed > span { display: block; }
 .placed.on .flipper { filter: drop-shadow(0 0 3px #ffb400) drop-shadow(0 0 5px #ffd84d); }
@@ -125,7 +130,7 @@
 .growdots .pic-sm { width: 30px; height: 30px; }
 .growdots i { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #6fcf7c; } .growdots i.d { background: #6fcf7c; }
 .growdots.static { position: static; transform: none; padding: 2px 4px; } .growdots.static i { width: 11px; height: 11px; border-width: 2px; }
-.picked i { position: absolute; left: calc(12% + var(--i) * 15%); bottom: 46%; animation: pickup 2.4s calc(var(--i) * .38s) both; }
+.picked i { position: absolute; left: calc(12% + var(--i) * 15%); bottom: 46%; animation: pickup 1.2s calc(var(--i) * .13s) both; }
 @keyframes pickup { 0% { opacity: 0; transform: translateY(40px) scale(.4); } 18% { opacity: 1; transform: translateY(-14px) scale(1.25); } 30%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-60px); } }
 .plot.more { border: 6px dashed #fff; display: grid; place-items: center; align-content: center; gap: 10px; }
 .plot.more .plus { position: static; transform: none; width: 90px; } .plot.more .plus { border-radius: 32px; }

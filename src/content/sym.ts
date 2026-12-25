@@ -19,7 +19,7 @@ export interface Sym {
   wordSay?: Part[];
   /** 영어 낱말의 뜻 */
   ko?: string;
-  /** 짝 글자 (소문자) */
+  /** 짝 글자: 작은 글자 단계에서만 있다 (작은 글자 a의 짝은 큰 글자 A) */
   pair?: string;
 }
 
@@ -32,6 +32,8 @@ export interface SymLevel extends LevelBase {
   kind: SymKind;
   /** 단계 단추 표시 */
   badge: string;
+  /** 영어 알파벳의 작은 글자 단계 (큰 글자를 다 배운 뒤) */
+  lower?: boolean;
   /** 이 단계에서 배우는 것 */
   syms: Sym[];
   /** 보기로 섞어 낼 것 (이 단계 + 앞 단계) */
@@ -122,10 +124,10 @@ const KO_ROWS: KoRow[] = [
   { n: 9, name: '낱말', badge: '나비', kind: 'word', note: '받침 없는 낱말을 읽고 만들어요: 나비, 오리, 기차 …', syms: KO_WORD_SYMS },
 ];
 
-function withPools<T extends { kind: SymKind; syms: Sym[]; pics?: PicItem[] }>(rows: T[], lang: 'ko' | 'en'): (T & { lang: 'ko' | 'en'; pool: Sym[]; pics: PicItem[] })[] {
+function withPools<T extends { kind: SymKind; lower?: boolean; syms: Sym[]; pics?: PicItem[] }>(rows: T[], lang: 'ko' | 'en'): (T & { lang: 'ko' | 'en'; pool: Sym[]; pics: PicItem[] })[] {
   return rows.map((r, i) => {
-    // 보기는 같은 종류의 앞 단계까지 (모음 문제에 자음이 섞이지 않게)
-    const seen = rows.slice(0, i + 1).filter((x) => x.kind === r.kind).flatMap((x) => x.syms);
+    // 보기는 같은 종류의 앞 단계까지 (모음 문제에 자음이 섞이지 않게, 작은 글자 문제에 큰 글자가 섞이지 않게)
+    const seen = rows.slice(0, i + 1).filter((x) => x.kind === r.kind && !x.lower === !r.lower).flatMap((x) => x.syms);
     const pool = [...new Map(seen.map((s) => [s.text, s])).values()];
     return { ...r, lang, pool, pics: r.pics ?? picsOf(r.syms) };
   });
@@ -135,14 +137,17 @@ export const KOR_LEVELS: SymLevel[] = withPools(KO_ROWS, 'ko');
 /* ================= 영어 ================= */
 
 const enWordPic = (w: EnWord, sym: Sym): PicItem => ({ pic: w.pic, word: w.word, wordSay: [en(w.word)], sym });
+/** 큰 글자 (A~Z). 처음에는 큰 글자만 배운다 */
 export const LETTER_SYMS: Sym[] = ALPHABET.map((a) => ({
-  key: `en:${a.L}`, text: a.L, pair: a.L.toLowerCase(), say: [en(letterSpeech(a.L))], pic: a.pic, word: a.word, wordSay: [en(a.word)], ko: a.ko,
+  key: `en:${a.L}`, text: a.L, say: [en(letterSpeech(a.L))], pic: a.pic, word: a.word, wordSay: [en(a.word)], ko: a.ko,
 }));
-const letterPics = (from: number, to: number): PicItem[] => {
-  const out = picsOf(LETTER_SYMS.slice(from, to).filter((s) => s.text !== 'X')); // fox는 x로 끝나는 낱말이라 첫 글자 문제에서 뺀다
+/** 작은 글자 (a~z). 짝(pair)은 이미 아는 큰 글자 */
+export const LOWER_SYMS: Sym[] = LETTER_SYMS.map((s) => ({ ...s, key: `enl:${s.text.toLowerCase()}`, text: s.text.toLowerCase(), pair: s.text }));
+const letterPics = (from: number, to: number, syms: Sym[]): PicItem[] => {
+  const out = picsOf(syms.slice(from, to).filter((s) => s.text.toUpperCase() !== 'X')); // fox는 x로 끝나는 낱말이라 첫 글자 문제에서 뺀다
   for (const w of ENGLISH_WORDS) {
     const i = ALPHABET.findIndex((a) => a.L === w.word[0].toUpperCase());
-    if (i >= from && i < to && !out.some((p) => p.pic === w.pic)) out.push(enWordPic(w, LETTER_SYMS[i]));
+    if (i >= from && i < to && !out.some((p) => p.pic === w.pic)) out.push(enWordPic(w, syms[i]));
   }
   return out;
 };
@@ -150,16 +155,35 @@ const enWordSym = (w: EnWord): Sym => ({ key: `enword:${w.word}`, text: w.word, 
 const wordsIn = (...cats: EnWord['cat'][]) => ENGLISH_WORDS.filter((w) => cats.includes(w.cat)).map(enWordSym);
 
 type EnRow = Omit<SymLevel, 'lang' | 'pool' | 'pics'> & { pics?: PicItem[] };
-const letterRow = (n: number, from: number, to: number): EnRow => ({
-  n, name: ALPHABET.slice(from, to).map((a) => a.L).join(' '), badge: ALPHABET[from].L + ALPHABET[from].L.toLowerCase(), kind: 'letter',
-  note: `알파벳 ${ALPHABET[from].L}부터 ${ALPHABET[to - 1].L}까지`, syms: LETTER_SYMS.slice(from, to), order: LETTER_SYMS.slice(0, to), pics: letterPics(from, to),
-});
+/**
+ * 알파벳 단계: 큰 글자를 서너 개씩(7단계) → 작은 글자를 여섯 개쯤씩(4단계).
+ * (부모 제보 "알파벳을 아직 잘 못한다": 한 번에 여섯 글자씩, 큰 글자·작은 글자를 섞어 내던 것을 나눴다)
+ */
+const UPPER_STEPS = [[0, 4], [4, 8], [8, 12], [12, 16], [16, 20], [20, 23], [23, 26]];
+const LOWER_STEPS = [[0, 6], [6, 12], [12, 18], [18, 26]];
+const letterRow = (n: number, from: number, to: number, lower = false): EnRow => {
+  const syms = lower ? LOWER_SYMS : LETTER_SYMS;
+  const first = syms[from].text, last = syms[to - 1].text;
+  return {
+    n, name: syms.slice(from, to).map((s) => s.text).join(' '), badge: first, kind: 'letter', ...(lower ? { lower: true } : {}),
+    note: lower ? `작은 글자 ${first}부터 ${last}까지 (큰 글자 ${first.toUpperCase()}~${last.toUpperCase()}의 짝꿍)` : `큰 글자 ${syms.slice(from, to).map((s) => s.text).join(', ')}`,
+    syms: syms.slice(from, to), order: syms.slice(0, to), pics: letterPics(from, to, syms),
+  };
+};
+const LETTER_ROWS = [...UPPER_STEPS.map(([a, b], i) => letterRow(i + 1, a, b)), ...LOWER_STEPS.map(([a, b], i) => letterRow(UPPER_STEPS.length + i + 1, a, b, true))];
+/** 영어 낱말 단계의 첫 번호 */
+const W0 = LETTER_ROWS.length + 1;
 const EN_ROWS: EnRow[] = [
-  letterRow(1, 0, 6), letterRow(2, 6, 12), letterRow(3, 12, 18), letterRow(4, 18, 26),
-  { n: 5, name: '과일 · 음식', badge: 'apple', kind: 'word', note: '과일과 먹을 것의 영어 이름', syms: wordsIn('fruit', 'food') },
-  { n: 6, name: '동물', badge: 'cat', kind: 'word', note: '동물의 영어 이름', syms: wordsIn('animal') },
-  { n: 7, name: '바다 · 탈것 · 하늘', badge: 'fish', kind: 'word', note: '바다 친구, 탈것, 하늘과 땅의 영어 이름', syms: wordsIn('sea', 'thing') },
+  ...LETTER_ROWS,
+  { n: W0, name: '과일 · 음식', badge: 'apple', kind: 'word', note: '과일과 먹을 것의 영어 이름', syms: wordsIn('fruit', 'food') },
+  { n: W0 + 1, name: '동물', badge: 'cat', kind: 'word', note: '동물의 영어 이름', syms: wordsIn('animal') },
+  { n: W0 + 2, name: '바다 · 탈것 · 하늘', badge: 'fish', kind: 'word', note: '바다 친구, 탈것, 하늘과 땅의 영어 이름', syms: wordsIn('sea', 'thing') },
 ];
+/**
+ * 예전 단계 번호(알파벳 4단계 + 낱말 3단계) → 지금 번호. 저장된 기록을 옮길 때 쓴다.
+ * 알파벳은 같은 글자가 처음 나오는 단계로(더 쉬운 쪽으로), 낱말 단계는 그대로 낱말 단계로.
+ */
+export const ENG_LEVEL_FROM_V1: Record<number, number> = { 1: 1, 2: 2, 3: 4, 4: 5, 5: W0, 6: W0 + 1, 7: W0 + 2 };
 export const ENG_LEVELS: SymLevel[] = withPools(EN_ROWS, 'en').map((l) =>
   // 영어 낱말 단계의 "첫 글자 찾기": 그림 → 알파벳
   l.kind === 'word' ? { ...l, pics: l.syms.map((s) => ({ pic: s.pic!, word: s.word!, wordSay: s.wordSay!, sym: s })) } : l,

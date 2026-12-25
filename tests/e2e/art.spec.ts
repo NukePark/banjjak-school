@@ -1,6 +1,6 @@
 // 친구 마을의 색칠 공부: 칠하기·숫자대로·그림과 물감 사기·방에 걸기
 import { expect, test, type Page } from '@playwright/test';
-import { ART_PAGES, ART_PAINTS, paintById } from '../../src/village/art-pages';
+import { ART_GROUPS, ART_PAGES, ART_PAINTS, groupOfPage, paintById } from '../../src/village/art-pages';
 
 /** 기록을 미리 넣고 앱을 연다 */
 async function openWith(page: Page, extra: Record<string, unknown> = {}) {
@@ -35,16 +35,33 @@ async function tap(page: Page, pageId: string, regionId: string) {
   await page.mouse.click(box.x + (x / 400) * box.width, box.y + (y / 300) * box.height);
 }
 const hex = (id: string) => paintById(id)!.hex!;
+/** 그림 묶음을 고른다 (유니콘 / 인어 / 요정과 공주 / 동물과 먹을 것 / 여러 가지) */
+const openGroup = (page: Page, id: string) => page.locator(`[data-group=${id}]`).click();
+/** 그림 카드: 그 그림이 든 묶음을 먼저 고른다 */
+async function card(page: Page, pageId: string) {
+  const c = page.locator(`[data-page=${pageId}]`);
+  if (!(await c.count())) await openGroup(page, groupOfPage(pageId)!.id);
+  return c;
+}
+const BASIC = ART_GROUPS.find((g) => g.id === 'basic')!.pages;
 const butterfly = ART_PAGES.find((p) => p.id === 'butterfly')!;
 const byNumber = (p: (typeof ART_PAGES)[number]) => Object.fromEntries(p.regions.map((r) => [r.id, p.key[r.n - 1]]));
 
 test('마음대로: 색을 골라 칸을 칠하면 다시 켜도 남고, 지우개로 지운다', async ({ page }) => {
   await openWith(page);
   await visit(page, 'art');
-  await expect(page.locator('.art-card')).toHaveCount(ART_PAGES.length);
-  await expect(page.locator('.art-card.locked')).toHaveCount(ART_PAGES.length - 3);
+  // 묶음마다 첫 장은 공짜. 묶음을 고르면 그 묶음의 그림만 보인다
+  await expect(page.locator('.art-group')).toHaveCount(ART_GROUPS.length);
+  for (const g of ART_GROUPS) {
+    await openGroup(page, g.id);
+    await expect(page.locator('.art-card')).toHaveCount(g.pages.length);
+    await expect(page.locator('.art-card.locked')).toHaveCount(g.pages.filter((x) => x.cost > 0).length);
+    await expect(page.locator('.art-card').first()).not.toHaveClass(/locked/);
+  }
+  await openGroup(page, 'basic');
+  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 3);
   await noOverflow(page);
-  await page.locator('[data-page=butterfly]').click();
+  await (await card(page, 'butterfly')).click();
   await noOverflow(page);
   await page.locator('.art-sw[data-paint=blue]').click();
   await tap(page, 'butterfly', 'wingUL');
@@ -58,7 +75,7 @@ test('마음대로: 색을 골라 칸을 칠하면 다시 켜도 남고, 지우�
   await page.waitForTimeout(400); // 저장이 끝나기를
   await page.reload();
   await visit(page, 'art');
-  await page.locator('[data-page=butterfly]').click();
+  await (await card(page, 'butterfly')).click();
   await expect(region(page, 'wingUL')).toHaveAttribute('fill', hex('blue'));
   await expect(region(page, 'head')).toHaveAttribute('fill', hex('yellow'));
   await page.getByRole('button', { name: '지우개' }).click();
@@ -75,7 +92,7 @@ test('숫자대로: 다른 숫자의 색은 칠해지지 않고, 다 칠하면 �
   delete col.head;
   await openWith(page, { art: { col: { butterfly: col } } });
   await visit(page, 'art');
-  await page.locator('[data-page=butterfly]').click();
+  await (await card(page, 'butterfly')).click();
   await page.getByRole('tab', { name: '숫자대로' }).click();
   await expect(page.locator('.art-sw.big')).toHaveCount(butterfly.key.length);
   await expect(page.locator('.art-num')).toHaveCount(1); // 남은 칸에만 숫자가 보인다
@@ -114,10 +131,10 @@ test('그림과 특별 물감은 별로 사고, 별이 모자라면 줄지 않�
   const cat = ART_PAGES.find((p) => p.id === 'cat')!, gold = ART_PAINTS.find((p) => p.id === 'gold')!;
   await openWith(page, { stars: cat.cost + gold.cost + 1 });
   await visit(page, 'art');
-  await page.locator('[data-page=cat]').click();
+  await (await card(page, 'cat')).click();
   await page.getByRole('button', { name: '아니' }).click();
   expect(await stars(page)).toBe(cat.cost + gold.cost + 1);
-  await page.locator('[data-page=cat]').click();
+  await (await card(page, 'cat')).click();
   await page.getByRole('button', { name: '응!' }).click();
   await expect(page.locator('.art-canvas')).toBeVisible(); // 산 그림이 바로 열린다
   expect(await stars(page)).toBe(gold.cost + 1);
@@ -133,16 +150,17 @@ test('그림과 특별 물감은 별로 사고, 별이 모자라면 줄지 않�
   await page.locator('.art-sw[data-paint=rainbow]').click();
   await expect(page.getByRole('button', { name: '응!' })).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).click();
-  await expect(page.locator('.art-card.locked')).toHaveCount(ART_PAGES.length - 4);
-  await page.locator('[data-page=unicorn]').click();
+  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 4);
+  await (await card(page, 'unicorn')).click();
   await expect(page.getByRole('button', { name: '응!' })).toHaveCount(0);
   expect(await stars(page)).toBe(1);
   // 산 것은 다시 켜도 그대로
   await page.waitForTimeout(400);
   await page.reload();
   await visit(page, 'art');
-  await expect(page.locator('.art-card.locked')).toHaveCount(ART_PAGES.length - 4);
-  await page.locator('[data-page=cat]').click();
+  await openGroup(page, 'basic');
+  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 4);
+  await (await card(page, 'cat')).click();
   await expect(page.locator('.art-sw[data-paint=gold]')).not.toHaveClass(/locked/);
   await expect(region(page, 'head')).toHaveAttribute('data-fill', 'gold');
 });
@@ -153,7 +171,7 @@ test('다 칠한 그림은 액자로 만들어 친구 방에 건다', async ({ p
   delete col.center;
   await openWith(page, { art: { col: { flower: col } } });
   await visit(page, 'art');
-  await page.locator('[data-page=flower]').click();
+  await (await card(page, 'flower')).click();
   const hang = page.getByRole('button', { name: '방에 걸기' });
   await hang.click(); // 아직 빈칸이 있으면 액자가 되지 않는다
   await expect(hang).not.toHaveClass(/done/);
@@ -172,10 +190,11 @@ test('다 칠한 그림은 액자로 만들어 친구 방에 건다', async ({ p
 });
 
 test('모든 그림: 칸마다 숫자 자리를 누르면 그 칸이 칠해진다', async ({ page }) => {
+  test.setTimeout(300_000); // 그림 예순 장 남짓을 하나씩 열어 본다
   await openWith(page, { art: { pages: ART_PAGES.map((p) => p.id) } });
   await visit(page, 'art');
   for (const p of ART_PAGES) {
-    await page.locator(`[data-page=${p.id}]`).click();
+    await (await card(page, p.id)).click();
     await expect(page.locator('.art-canvas [data-region]')).toHaveCount(p.regions.length);
     // 숫자 자리(at)에서 맨 위에 보이는 칸이 바로 그 칸이어야 한다
     const wrong = await page.evaluate((regions) => {

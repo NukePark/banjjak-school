@@ -6,7 +6,7 @@ import { LINES } from '../../content/lines';
 import { LETTER_SYMS, type PicItem, type Sym, type SymLevel } from '../../content/sym';
 import { ChoiceQ, Prompt, Round, useChoice, type Done } from '../../play/kit';
 import { Pic } from '../../ui/bits';
-import { choicesFor, Face, picsFor, roundProps, symsFor, type SymProps } from './common';
+import { choicesFor, Face, picsFor, roundProps, symsFor, wordFor, type SymProps } from './common';
 
 /* ---------- 첫소리 찾기: 그림을 보고 글자 고르기 ---------- */
 
@@ -28,7 +28,7 @@ export function SymFirst(p: SymProps) {
         return (
           <ChoiceQ
             prompt={koWord ? '무슨 낱말일까?' : lv.kind === 'cons' ? '무슨 자음으로 시작할까?' : lv.kind === 'vowel' ? '무슨 모음으로 시작할까?' : '무슨 글자로 시작할까?'}
-            visual={<><Pic photo id={q.pic} size="lg" alt="" />{!koWord && <div class="word"><span class="hl">{q.word.slice(0, ans.text.length)}</span>{q.word.slice(ans.text.length)}</div>}</>}
+            visual={<><Pic photo id={q.pic} size="lg" alt="" />{!koWord && <div class="word"><span class="hl">{wordFor(lv, q.word).slice(0, ans.text.length)}</span>{q.word.slice(ans.text.length)}</div>}</>}
             speak={() => say(...ask)} reveal={() => say(...tell)} after={koWord ? ans.say : [...q.wordSay, ...ans.say]}
             choices={opts.map((x) => ({ v: x.text, label: <span class={`lt face-${Math.min([...x.text].length, 4)}`}>{x.text}</span>, cls: 'lt' }))}
             answer={ans.text} done={done} />
@@ -55,27 +55,48 @@ export function SymPic(p: SymProps) {
             visual={<div class={`bigl ${word ? 'wordl' : ''}`}>{s.text}</div>}
             speak={() => say(...s.say, word ? LINES.findPicture : LINES.picStarts)}
             reveal={() => say(LINES.answerIs, ...right.wordSay)} after={right.wordSay}
-            choices={opts.map((x) => ({ v: x.pic, label: <Pic photo id={x.pic} size="md" alt="" />, cls: 'pc' }))}
+            choices={opts.map((x) => ({
+              v: x.pic, cls: 'pc',
+              // 알파벳 단계에서는 그림 아래에 낱말을 적고 첫 글자를 칠해 준다 (영어 낱말을 몰라도 글자 모양으로 찾을 수 있게)
+              label: lv.kind === 'letter' ? <><Pic photo id={x.pic} size="md" alt="" /><small class="pc-word lt"><span class="hl">{wordFor(lv, x.word)[0]}</span>{x.word.slice(1)}</small></> : <Pic photo id={x.pic} size="md" alt="" />,
+            }))}
             answer={right.pic} done={done} />
         );
       }} />
   );
 }
 
-/* ---------- 큰 글자 · 작은 글자 (영어) ---------- */
+/* ---------- 똑같은 글자 (영어 큰 글자): 보이는 글자와 똑같이 생긴 것 고르기 — 가장 쉬운 첫걸음 ---------- */
+
+export function SymSame(p: SymProps) {
+  const { lv } = p;
+  return (
+    <Round {...roundProps(p)} qs={symsFor(lv, p.count)} itemKey={(s) => s.key}
+      render={(s, done) => (
+        <ChoiceQ prompt="똑같은 글자를 찾아 봐!"
+          visual={<div class="bigl">{s.text}</div>}
+          speak={() => say(...s.say, LINES.sameFind)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
+          choices={choicesFor(lv, s, 3).map((x) => ({ v: x.text, label: <span class="lt">{x.text}</span>, cls: 'lt' }))}
+          answer={s.text} done={done} />
+      )} />
+  );
+}
+
+/* ---------- 큰 글자 · 작은 글자 (영어의 작은 글자 단계) ---------- */
 
 export function SymPairs(p: SymProps) {
   const { lv } = p;
   return (
-    <Round {...roundProps(p)} qs={symsFor(lv, p.count)} itemKey={(s) => s.key}
+    <Round {...roundProps(p)} qs={symsFor(lv, p.count, (s) => !!s.pair)} itemKey={(s) => s.key}
       render={(s, done) => {
+        // 이 단계의 글자는 작은 글자(text), 짝(pair)은 이미 아는 큰 글자.
         // 큰 글자를 보고 작은 글자 찾기, 가끔은 거꾸로. 화면의 글과 읽어 주는 말은 늘 같은 쪽으로(부모 제보: 글은 "큰 글자", 말은 "작은 글자")
         const toLower = Math.random() < 0.7;
-        const show = (x: Sym) => (toLower ? x.pair! : x.text);
+        const show = (x: Sym) => (toLower ? x.text : x.pair ?? x.text);
         const ask = toLower ? { text: '짝꿍 작은 글자는?', line: LINES.pairFind } : { text: '짝꿍 큰 글자는?', line: LINES.pairFindBig };
         return (
           <ChoiceQ prompt={ask.text}
-            visual={<div class="bigl">{toLower ? s.text : s.pair}</div>}
+            visual={<div class="bigl">{toLower ? s.pair : s.text}</div>}
             speak={() => say(...s.say, ask.line)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
             choices={choicesFor(lv, s, 3).map((x) => ({ v: x.text, label: <span class="lt">{show(x)}</span>, cls: 'lt' }))}
             answer={s.text} done={done} />

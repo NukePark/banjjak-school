@@ -10,7 +10,8 @@ import { Dialog, Pic, StarIcon } from '../ui/bits';
 import { confirmBuy, notEnough } from '../ui/shop';
 import { closeModal, openModal } from '../ui/router';
 import { confetti } from '../ui/fx';
-import { ART_BONUS, ART_COLORS, ART_H, ART_INK, ART_PAGES, ART_PAINTS, ART_W, allColored, artFrameId, artPage, numberDone, paintById, type ArtPage, type ArtRegion, type Paint } from './art-pages';
+import { ScrollX } from '../ui/scroll';
+import { ART_BONUS, ART_COLORS, ART_GROUPS, ART_H, ART_INK, ART_PAGES, ART_PAINTS, ART_W, allColored, artFrameId, artPage, numberDone, paintById, type ArtGroup, type ArtPage, type ArtRegion, type Paint } from './art-pages';
 import { ArtInk, ArtPicture, PaintDefs, PaintDot, paintFill, useUid } from './art-view';
 import { PlaceTitle } from './parts';
 
@@ -61,8 +62,14 @@ export function Art() {
 
 /* ================= 그림 고르기 ================= */
 
+/** 마지막으로 본 그림 묶음 (색칠하다 돌아와도 그 묶음이 열려 있게) */
+let lastGroup = ART_GROUPS[0].id;
+/** 묶음 단추의 작은 그림: 숫자대로 칠한 모습 (무엇을 그린 것인지 색으로 한눈에) */
+const byNumberColors = (p: ArtPage) => Object.fromEntries(p.regions.map((r) => [r.id, p.key[r.n - 1]]));
+
 function Gallery({ onOpen }: { onOpen: (id: string, fresh: boolean) => void }) {
   const s = state.value;
+  const [gid, setGid] = useState(lastGroup);
   const tap = (p: ArtPage) => {
     if (ownsPage(p)) { sfx.pop(); return onOpen(p.id, false); }
     if (s.stars < p.cost) return notEnough(p.cost);
@@ -74,13 +81,25 @@ function Gallery({ onOpen }: { onOpen: (id: string, fresh: boolean) => void }) {
       onOpen(p.id, true);
     });
   };
+  const group = ART_GROUPS.find((g) => g.id === gid) ?? ART_GROUPS[0];
+  const pick = (g: ArtGroup) => { lastGroup = g.id; setGid(g.id); sfx.pop(); say(g.name); };
   return (
     <>
       <PlaceTitle title="색칠 공부">
         <div class="modetabs total" aria-label="가진 그림"><Pic id="palette" size="sm" /> {ART_PAGES.filter(ownsPage).length} / {ART_PAGES.length}</div>
       </PlaceTitle>
-      <div class="art-grid">
-        {ART_PAGES.map((p) => {
+      {/* 그림 묶음: 그 묶음의 첫 그림을 작게 보여 준다 (글을 못 읽어도 고를 수 있게) */}
+      <ScrollX class="art-groups">
+        {ART_GROUPS.map((g) => (
+          <button key={g.id} role="tab" aria-selected={g.id === group.id} class={`art-group ${g.id === group.id ? 'on' : ''}`} data-group={g.id} aria-label={g.name} onClick={() => pick(g)}>
+            <span class="art-group-pic"><ArtPicture page={g.pages[0]} colors={byNumberColors(g.pages[0])} /></span>
+            <b>{g.name}</b>
+            <small>{g.pages.filter(ownsPage).length}/{g.pages.length}</small>
+          </button>
+        ))}
+      </ScrollX>
+      <div class="art-grid" key={group.id}>
+        {group.pages.map((p) => {
           const own = ownsPage(p), col = s.art.col[p.id] ?? {};
           const filled = p.regions.filter((r) => paintById(col[r.id])).length;
           return (

@@ -42,23 +42,23 @@ const ROWS: Row[] = [
   ['bunny', 'bunny', '토끼', 'rabbit', 4, 1, 'carrot', 'pink', 'jump'],
   ['cat', 'cat2', '고양이', 'cat', 5, 1, 'strawberry', 'peach', 'spin'],
   ['dog', 'dog2', '강아지', 'dog', 5, 1, 'apple', 'cream', 'roll'],
-  ['pig', 'pig2', '돼지', 'pig', 6, 2, 'watermelon', 'pink', 'roll'],
-  ['sheep', 'sheep', '양', 'sheep', 6, 2, 'grapes', 'lilac', 'jump'],
-  ['rooster', 'rooster', '수탉', 'rooster', 6, 2, 'corn', 'peach', 'dance'],
-  ['goose', 'goose', '거위', 'goose', 6, 2, 'tomato', 'sky', 'dance'],
-  ['bee', 'bee', '꿀벌', 'bee', 8, 2, 'orange', 'gold', 'spin', { gives: 'honey', right: true }],
-  ['goat', 'goat', '염소', 'goat', 8, 2, 'carrot', 'mint', 'jump', { gives: 'cheese' }],
-  ['turtle', 'turtle', '거북이', 'turtle', 8, 2, 'strawberry', 'mint', 'spin'],
-  ['cow', 'cow2', '소', 'cow', 10, 2, 'corn', 'sky', 'dance', { gives: 'milk', givesN: 2 }],
-  ['hedgehog', 'hedgehog', '고슴도치', 'hedgehog', 10, 2, 'blueberry', 'peach', 'roll'],
-  ['turkey', 'turkey', '칠면조', 'turkey', 10, 2, 'peach', 'cream', 'dance'],
-  ['donkey', 'donkey', '당나귀', 'donkey', 12, 3, 'carrot', 'lilac', 'jump'],
-  ['owl', 'owl', '부엉이', 'owl', 12, 3, 'cherry', 'lilac', 'flip'],
-  ['horse', 'horse2', '말', 'horse', 15, 3, 'apple', 'peach', 'jump'],
-  ['llama', 'llama', '라마', 'llama', 15, 3, 'banana', 'pink', 'dance'],
-  ['deer', 'deer', '사슴', 'deer', 20, 3, 'lemon', 'mint', 'jump'],
-  ['swan', 'swan', '백조', 'swan', 25, 3, 'mango', 'sky', 'spin'],
-  ['peacock', 'peacock', '공작새', 'peacock', 30, 3, 'pineapple', 'gold', 'flip'],
+  ['pig', 'pig2', '돼지', 'pig', 6, 1, 'watermelon', 'pink', 'roll'],
+  ['sheep', 'sheep', '양', 'sheep', 6, 1, 'grapes', 'lilac', 'jump'],
+  ['rooster', 'rooster', '수탉', 'rooster', 6, 1, 'corn', 'peach', 'dance'],
+  ['goose', 'goose', '거위', 'goose', 6, 1, 'tomato', 'sky', 'dance'],
+  ['bee', 'bee', '꿀벌', 'bee', 8, 1, 'orange', 'gold', 'spin', { gives: 'honey', right: true }],
+  ['goat', 'goat', '염소', 'goat', 8, 1, 'carrot', 'mint', 'jump', { gives: 'cheese' }],
+  ['turtle', 'turtle', '거북이', 'turtle', 8, 1, 'strawberry', 'mint', 'spin'],
+  ['cow', 'cow2', '소', 'cow', 10, 1, 'corn', 'sky', 'dance', { gives: 'milk', givesN: 2 }],
+  ['hedgehog', 'hedgehog', '고슴도치', 'hedgehog', 10, 1, 'blueberry', 'peach', 'roll'],
+  ['turkey', 'turkey', '칠면조', 'turkey', 10, 1, 'peach', 'cream', 'dance'],
+  ['donkey', 'donkey', '당나귀', 'donkey', 12, 2, 'carrot', 'lilac', 'jump'],
+  ['owl', 'owl', '부엉이', 'owl', 12, 2, 'cherry', 'lilac', 'flip'],
+  ['horse', 'horse2', '말', 'horse', 15, 2, 'apple', 'peach', 'jump'],
+  ['llama', 'llama', '라마', 'llama', 15, 2, 'banana', 'pink', 'dance'],
+  ['deer', 'deer', '사슴', 'deer', 20, 2, 'lemon', 'mint', 'jump'],
+  ['swan', 'swan', '백조', 'swan', 25, 2, 'mango', 'sky', 'spin'],
+  ['peacock', 'peacock', '공작새', 'peacock', 30, 2, 'pineapple', 'gold', 'flip'],
 ];
 export const FARM_ANIMALS: FarmAnimal[] = ROWS.map(([id, pic, ko, en, cost, need, fav, egg, trick, extra]) => ({ id, pic, ko, en, cost, need, fav, egg: EGGS[egg], trick, ...extra }));
 const BY_ID = new Map(FARM_ANIMALS.map((a) => [a.id, a]));
@@ -81,17 +81,17 @@ export const farmUsed = (f: FarmState) => f.pets.length + f.eggs.filter(Boolean)
 export const FEEDS = SEEDS.filter((s) => s.kind === 'fruit');
 export const FEED_COST = 1;
 /** 먹은 양이 이만큼이면 어린이 / 다 자람 */
-export const GROW_AT = [3, 8] as const;
+export const GROW_AT = [2, 6] as const;
 export const STAGE_NAMES = ['아기', '어린이', '다 자람'] as const;
 /** 자란 단계: 0 아기, 1 어린이, 2 다 자람 */
 export const stageOf = (food: number) => GROW_AT.filter((g) => food >= g).length as 0 | 1 | 2;
 /** 좋아하는 먹이는 두 배 */
 export const feedPoints = (a: FarmAnimal, food: string) => (a.fav === food ? 2 : 1);
 /** 놀이 한 판 사이에 먹는 횟수 (그 뒤엔 배불러서, 놀이를 하고 오면 다시 먹는다) */
-export const MEALS = 2;
+export const MEALS = 3;
 export const isFull = (p: FarmPet) => p.meals >= MEALS;
 /** 다 자란 동물은 놀이 이만큼마다 선물(달걀·우유…)을 준다 */
-export const PRODUCT_EVERY = 3;
+export const PRODUCT_EVERY = 1;
 
 export const eggReady = (e: FarmEgg | null) => !!e && e.grow >= (farmAnimal(e.a)?.need ?? 1);
 export const productReady = (p: FarmPet) => !!farmAnimal(p.a)?.gives && stageOf(p.food) === 2 && p.prod >= PRODUCT_EVERY;

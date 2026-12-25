@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import type { Part } from '../../core/audio';
 import { weightedSample } from '../../core/adaptive';
 import { sample, shuffle } from '../../core/random';
+import { state } from '../../core/store';
 import { LINES } from '../../content/lines';
 import type { PicItem, Sym, SymLevel } from '../../content/sym';
 import { Pic } from '../../ui/bits';
@@ -37,13 +38,27 @@ export function others(lv: SymLevel, answer: Sym, k: number): Sym[] {
   const mixed = far.length && near.length >= k ? [...near.slice(0, k - 1), far[0], ...near.slice(k - 1)] : [...near, ...far];
   return mixed.slice(0, k);
 }
+/**
+ * 알파벳은 처음 보는 글자일수록 보기를 적게 낸다: 둘 중 하나 → 셋 → 원래 수.
+ * (부모 제보 "알파벳을 아직 잘 못한다": 처음부터 넷 중에 고르면 어렵다. 맞힐수록 보기가 늘어난다)
+ */
+export function choiceCount(lv: SymLevel, answer: Sym, n: number): number {
+  if (lv.lang !== 'en' || lv.kind !== 'letter') return n;
+  const ok = state.value.stats[answer.key]?.ok ?? 0;
+  return Math.min(n, ok < 2 ? 2 : ok < 4 ? 3 : n);
+}
 /** 정답 + 보기 (섞어서) */
-export const choicesFor = (lv: SymLevel, answer: Sym, n: number): Sym[] => shuffle([answer, ...others(lv, answer, n - 1)]);
+export const choicesFor = (lv: SymLevel, answer: Sym, n: number): Sym[] => shuffle([answer, ...others(lv, answer, choiceCount(lv, answer, n) - 1)]);
+/** 영어 낱말을 알파벳 단계에 맞춰 보여 주기: 큰 글자 단계에서는 첫 글자를 크게(Apple), 작은 글자 단계에서는 그대로(apple) */
+export const wordFor = (lv: SymLevel, word: string) => (lv.lang === 'en' && lv.kind === 'letter' && !lv.lower ? word[0].toUpperCase() + word.slice(1) : word);
 
 /** 영어 낱말 단계는 글자 대신 그림으로 고른다 (만 4세는 영어 낱말을 읽지 않는다) */
 export const picFaces = (lv: SymLevel) => lv.lang === 'en' && lv.kind === 'word';
-/** 영어 알파벳 단계: 문제마다 가끔 소문자로 */
-export const lowerNow = (lv: SymLevel) => lv.lang === 'en' && lv.kind === 'letter' && Math.random() < 0.35;
+/**
+ * (예전: 영어 알파벳 문제를 가끔 작은 글자로 냈다.) 이제 큰 글자 단계에는 작은 글자를 섞지 않는다.
+ * 작은 글자는 뒤의 "작은 글자" 단계에서 따로 배우고, 그 단계의 글자는 text가 이미 작은 글자다.
+ */
+export const lowerNow = (_lv: SymLevel) => false;
 
 /** 보기 하나의 모습 */
 export function Face({ s, lv, lower = false, size = 'md' }: { s: Sym; lv: SymLevel; lower?: boolean; size?: 'sm' | 'md' | 'lg' }): ComponentChildren {

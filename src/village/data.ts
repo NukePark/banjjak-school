@@ -124,7 +124,7 @@ export interface Seed {
   id: string;
   name: string;
   cost: number;
-  /** 놀이를 몇 판 하면 다 자라는지 */
+  /** 놀이를 몇 판 하면 다 자라는지 (1~2판. 부모 제보 "기다리는 게 지루하다"로 3~4판짜리를 없앰) */
   need: number;
   /** 거두는 개수 */
   gives: number;
@@ -132,11 +132,11 @@ export interface Seed {
   kind: 'fruit' | 'flower';
 }
 export const SEEDS: Seed[] = [
-  ...([['strawberry', '딸기', 1, 1, 3], ['carrot', '당근', 1, 1, 3], ['tomato', '토마토', 1, 2, 4], ['apple', '사과', 2, 2, 4], ['orange', '오렌지', 2, 2, 4],
-    ['grapes', '포도', 2, 2, 4], ['blueberry', '블루베리', 2, 2, 4], ['cherry', '체리', 2, 3, 5], ['peach', '복숭아', 2, 3, 5], ['lemon', '레몬', 2, 3, 5],
-    ['corn', '옥수수', 2, 3, 5], ['banana', '바나나', 3, 3, 5], ['watermelon', '수박', 3, 4, 5], ['mango', '망고', 3, 4, 5], ['pineapple', '파인애플', 3, 4, 5]] as const)
+  ...([['strawberry', '딸기', 1, 1, 3], ['carrot', '당근', 1, 1, 3], ['tomato', '토마토', 1, 1, 4], ['apple', '사과', 2, 1, 4], ['orange', '오렌지', 2, 1, 4],
+    ['grapes', '포도', 2, 1, 4], ['blueberry', '블루베리', 2, 1, 4], ['cherry', '체리', 2, 2, 5], ['peach', '복숭아', 2, 2, 5], ['lemon', '레몬', 2, 2, 5],
+    ['corn', '옥수수', 2, 2, 5], ['banana', '바나나', 3, 2, 5], ['watermelon', '수박', 3, 2, 5], ['mango', '망고', 3, 2, 5], ['pineapple', '파인애플', 3, 2, 5]] as const)
     .map(([id, name, cost, need, gives]) => ({ id, name, cost, need, gives, kind: 'fruit' as const })),
-  ...([['tulip', '튤립', 1, 1, 2], ['daisy', '하얀 꽃', 1, 1, 2], ['sunflower', '해바라기', 2, 2, 2], ['hibiscus', '하와이 꽃', 2, 2, 3], ['rose', '장미', 2, 3, 3], ['hyacinth', '히아신스', 2, 3, 3], ['lotus', '연꽃', 3, 3, 3]] as const)
+  ...([['tulip', '튤립', 1, 1, 2], ['daisy', '하얀 꽃', 1, 1, 2], ['sunflower', '해바라기', 2, 1, 2], ['hibiscus', '하와이 꽃', 2, 1, 3], ['rose', '장미', 2, 2, 3], ['hyacinth', '히아신스', 2, 2, 3], ['lotus', '연꽃', 3, 2, 3]] as const)
     .map(([id, name, cost, need, gives]) => ({ id, name, cost, need, gives, kind: 'flower' as const })),
 ];
 export const seedById = (id: string) => SEEDS.find((s) => s.id === id);

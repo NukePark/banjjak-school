@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { get, set } from 'idb-keyval';
 import type { CharId, Outfit } from '../characters';
 import { LEGACY } from '../characters/items';
+import { ENG_LEVEL_FROM_V1 } from '../content/sym';
 
 export interface Settings {
   /** 말 빠르기 0.6~1.2 */
@@ -38,6 +39,8 @@ export interface State {
   /** 한글·영어 나라에서 보고 있는 단계 */
   korLv: number;
   engLv: number;
+  /** 영어 단계 번호의 판(2 = 큰 글자 7단계 + 작은 글자 4단계 + 낱말 3단계). 옛 기록을 옮길 때 본다 */
+  engV: number;
   /** 마지막으로 놀이를 끝낸 나라 (오늘의 모험이 나라를 번갈아 권하는 데 쓴다) */
   lastWorld: string;
   /** 놀이별 끝낸 횟수 */
@@ -150,6 +153,7 @@ export function defaults(): State {
     numLv: 1,
     korLv: 1,
     engLv: 1,
+    engV: 2,
     lastWorld: '',
     done: {},
     own: ['mermaid'],
@@ -180,19 +184,21 @@ export function normalizeState(raw: unknown): State {
   if (!raw || typeof raw !== 'object') return d;
   const o = raw as Partial<State>;
   const own = (Array.isArray(o.own) && o.own.length ? o.own : d.own).map((id) => LEGACY[id] ?? id);
+  const eng = migrateEng(o);
   return {
     ...d,
     ...o,
+    ...eng,
     v: 2,
     profile: { ...d.profile, ...(o.profile ?? {}) },
     settings: { ...d.settings, ...(o.settings ?? {}) },
     eq: migrateEq(o.eq),
     hearts: { ...(o.hearts ?? {}) },
-    done: { ...(o.done ?? {}) },
+    done: eng.done,
     own: [...new Set(own)],
     stats: { ...(o.stats ?? {}) },
     days: { ...(o.days ?? {}) },
-    maps: { ...(o.maps ?? {}) },
+    maps: eng.maps,
     bag: { ...(o.bag ?? {}) },
     homes: { ...(o.homes ?? {}) },
     plots: Array.isArray(o.plots) && o.plots.length >= d.plots.length ? o.plots : d.plots,
@@ -206,6 +212,27 @@ export function normalizeState(raw: unknown): State {
     farm: normalizeFarm(o.farm),
     art: normalizeArt(o.art),
   };
+}
+
+/**
+ * 영어 단계 번호 옮기기: 알파벳을 4단계(여섯 글자씩)에서 큰 글자 7단계 + 작은 글자 4단계로 잘게 나누면서 번호가 바뀌었다.
+ * 지금 단계·모험 지도·놀이 횟수의 옛 번호를 새 번호로 옮긴다(알파벳은 같은 글자가 처음 나오는 쉬운 쪽으로).
+ * 옛 번호에 딸린 것 중 새 번호가 없는 것은 없다(옛 1~7 모두 옮길 곳이 있다). 글자마다의 기록(stats)은 그대로 쓴다.
+ */
+function migrateEng(o: Partial<State>): Pick<State, 'engLv' | 'engV' | 'done' | 'maps'> {
+  const done = { ...(o.done ?? {}) }, maps = { ...(o.maps ?? {}) };
+  const lv = typeof o.engLv === 'number' && o.engLv >= 1 ? Math.floor(o.engLv) : 1;
+  if (o.engV === 2) return { engLv: lv, engV: 2, done, maps };
+  const to = (n: number) => ENG_LEVEL_FROM_V1[n] ?? n;
+  const moved = <T,>(src: Record<string, T>, re: RegExp): Record<string, T> => {
+    const out: Record<string, T> = {};
+    for (const k of Object.keys(src)) {
+      const m = re.exec(k);
+      out[m ? `eng-${to(+m[1])}${m[2]}` : k] = src[k];
+    }
+    return out;
+  };
+  return { engLv: to(lv), engV: 2, done: moved(done, /^eng-(\d+)(-.*)$/), maps: moved(maps, /^eng-(\d+)()$/) };
 }
 
 /** v1 옷장 형식({acc:[], col:{'--tail': 'm-t1'}})을 새 형식({slots, col})으로 */

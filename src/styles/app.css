@@ -205,6 +205,22 @@ main { max-width: 1160px; margin: 0 auto; padding: 8px calc(18px + var(--safe-r)
 .ch { min-width: 120px; min-height: 120px; padding: 8px 20px; border-radius: var(--r-lg); background: #fff; color: var(--ink); font-size: 54px; line-height: 1; border: 4px solid var(--purple-l); box-shadow: 0 8px 0 #d9ccff; display: inline-grid; place-items: center; transition: transform .12s var(--ease), box-shadow .12s; }
 .ch:active { transform: translateY(6px); box-shadow: 0 2px 0 #d9ccff; }
 .ch.pc { padding: 10px; }
+.pc-word { display: block; font-size: 26px; line-height: 1.1; margin-top: 4px; color: var(--ink); }
+.pc-word .hl, .abc-now .word .hl { color: var(--pink-d); }
+
+/* ABC 노래: 왼쪽에 지금 글자와 그림, 오른쪽에 글자판(한 줄에 일곱 글자 = 가락 한 줄) */
+.stage.abc { flex-direction: row; flex-wrap: wrap; gap: 22px; }
+.abc-now { flex: 0 0 260px; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.abc-now .bigl { animation: abc-pop .28s var(--spring) both; }
+.abc-wait .pic { opacity: .55; }
+.abc-side { display: grid; gap: 16px; justify-items: center; }
+.abcboard { display: grid; grid-template-columns: repeat(7, 68px); gap: 8px; }
+.abc-cell { width: 68px; height: 68px; border-radius: 20px; font-size: 38px; line-height: 1; background: #fff; color: var(--soft); box-shadow: 0 4px 0 #e3d8ff, inset 0 0 0 3px #efe7ff; transition: transform .15s var(--spring), background .15s; }
+.abc-cell.mine { background: var(--pink-l); color: var(--pink-d); box-shadow: 0 4px 0 #f6b6d6, inset 0 0 0 3px #ffc4e1; }
+.abc-cell.on { background: var(--sun); color: var(--ink); transform: scale(1.18); box-shadow: 0 5px 0 #e0a000; position: relative; z-index: 1; }
+@keyframes abc-pop { from { transform: scale(.6); opacity: 0; } }
+@media (orientation: portrait) { .abc-now { flex: 0 0 100%; min-height: 230px; flex-direction: row; gap: 20px; } .abc-now .bigl { font-size: 130px; } }
+@media (max-width: 600px) { .abcboard { grid-template-columns: repeat(7, 44px); gap: 5px; } .abc-cell { width: 44px; height: 44px; font-size: 26px; border-radius: 13px; } }
 .face-2 { font-size: .86em; } .face-3 { font-size: .66em; } .face-4 { font-size: .52em; }
 .bubbles { gap: 24px; }
 .bubbles .ch { border: 0; border-radius: 50%; width: 138px; height: 138px; min-width: 0; padding: 0; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .14);

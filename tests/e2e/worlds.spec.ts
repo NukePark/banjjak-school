@@ -48,10 +48,10 @@ for (const [world, name, lvKey, lv] of [['kor', '한글 나라', 'korLv', 3], ['
 }
 
 // 단계 종류마다(모음·자음·글자·낱말·알파벳·영어 낱말) 놀이 고르기의 모든 놀이를 끝까지
-for (const [name, lvKey, lv, min] of [['한글 나라', 'korLv', 1, 9], ['한글 나라', 'korLv', 4, 10], ['한글 나라', 'korLv', 7, 8], ['한글 나라', 'korLv', 9, 8], ['영어 나라', 'engLv', 2, 10], ['영어 나라', 'engLv', 6, 6]] as const) {
+for (const [name, lvKey, lv, min] of [['한글 나라', 'korLv', 1, 9], ['한글 나라', 'korLv', 4, 10], ['한글 나라', 'korLv', 7, 8], ['한글 나라', 'korLv', 9, 8], ['영어 나라', 'engLv', 2, 10], ['영어 나라', 'engLv', 9, 10], ['영어 나라', 'engLv', 13, 6]] as const) {
   for (const half of [0, 1]) {
     test(`놀이 고르기: ${name} ${lv}단계의 모든 놀이를 끝까지 (${half + 1}/2)`, async ({ page }) => {
-      await openWith(page, { [lvKey]: lv });
+      await openWith(page, { [lvKey]: lv, engV: 2 }); // 영어: 2 = 큰 글자, 9 = 작은 글자, 13 = 낱말
       await page.getByRole('button', { name: new RegExp(name) }).click();
       await page.getByRole('button', { name: /놀이 고르기/ }).click();
       const titles = await page.locator('.act b').allTextContents();
@@ -60,6 +60,7 @@ for (const [name, lvKey, lv, min] of [['한글 나라', 'korLv', 1, 9], ['한글
         if (['배우기', '글자 만들기', '내 이름 쓰기'].includes(t)) continue; // 카드·자유 놀이는 다른 테스트에서
         await page.locator('.act', { hasText: t }).first().click();
         await solveGame(page);
+        if (t === 'ABC 노래') { await expect(page.locator('.acts'), t).toBeVisible(); continue; } // 듣기 놀이는 끝나면 바로 목록으로
         await expect(page.locator('.endbox'), t).toBeVisible();
         await page.getByRole('button', { name: '다른 놀이' }).click();
       }

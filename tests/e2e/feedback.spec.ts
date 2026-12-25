@@ -218,7 +218,7 @@ test('짝꿍 글자: 화면의 글(큰 글자/작은 글자)과 읽어 주는 �
   test.skip(test.info().project.name !== 'ipad-air-landscape-1180', '한 화면 크기에서만');
   test.setTimeout(240_000);
   await page.addInitScript(() => { (window as unknown as { __said: string[] }).__said = []; });
-  await openWith(page, { engLv: 1 });
+  await openWith(page, { engV: 2, engLv: 8 }); // 작은 글자 첫 단계 (a~f)
   await page.getByRole('button', { name: /영어 나라/ }).click();
   await page.getByRole('button', { name: /놀이 고르기/ }).click();
   const seen = new Set<string>();
@@ -244,4 +244,20 @@ test('짝꿍 글자: 화면의 글(큰 글자/작은 글자)과 읽어 주는 �
     await page.getByRole('button', { name: /다른 놀이/ }).click();
   }
   expect(seen.size).toBe(2); // 두 가지 물음이 모두 나왔다
+});
+
+test('정원: 다 자란 밭을 기다리지 않고 연달아 딸 수 있다', async ({ page }) => {
+  const plots = [{ seed: 'strawberry', grow: 5 }, { seed: 'carrot', grow: 5 }, { seed: 'watermelon', grow: 2 }, { seed: 'mango', grow: 1 }, null, null];
+  await openWith(page, { plots });
+  await visit(page, 'garden');
+  // 수박은 놀이 두 판이면 다 자란다 (예전에는 네 판)
+  await expect(page.locator('[data-plot="2"]')).toHaveAttribute('aria-label', /수박 다 자람/);
+  await expect(page.locator('[data-plot="3"]')).toHaveAttribute('aria-label', /망고 자라는 중/);
+  // 세 밭을 쉬지 않고 바로바로 딴다 (예전에는 하나 딸 때마다 2.6초를 기다려야 했다)
+  const t0 = Date.now();
+  for (const i of [0, 1, 2]) await page.locator(`[data-plot="${i}"]`).click({ force: true });
+  await expect(page.locator('[data-plot="0"]')).toHaveAttribute('aria-label', '빈 밭');
+  await expect(page.locator('[data-plot="2"]')).toHaveAttribute('aria-label', '빈 밭');
+  expect(Date.now() - t0).toBeLessThan(2500);
+  await expect(page.locator('.basketbar .have')).toHaveCount(3);
 });

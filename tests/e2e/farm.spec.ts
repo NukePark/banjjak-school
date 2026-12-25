@@ -69,17 +69,20 @@ test('깨어나기 → 먹이를 주면 자라고, 배부르면 더 먹지 않�
   const bunny = page.locator('[data-animal=bunny]');
   await expect(bunny).toHaveAttribute('data-stage', '0');
   await expect(page.locator('[data-nest="0"]')).toHaveAttribute('aria-label', '빈 둥지');
-  // 제일 좋아하는 당근은 두 배: 두 번 먹으면 어린이
+  // 제일 좋아하는 당근은 두 배: 한 번 먹으면 어린이, 세 번 먹으면 다 자란다 (놀이 한 판 사이에 세 번까지)
   const carrot = page.locator('[data-food=carrot]');
   await carrot.click();
   await bunny.click({ force: true });
   await expect(carrot.locator('b')).toHaveText('4');
-  await bunny.click({ force: true });
   await expect(bunny).toHaveAttribute('data-stage', '1');
+  await bunny.click({ force: true });
   await expect(carrot.locator('b')).toHaveText('3');
+  await bunny.click({ force: true });
+  await expect(carrot.locator('b')).toHaveText('2');
+  await expect(bunny).toHaveAttribute('data-stage', '2');
   // 배불러서 더 안 먹는다 (먹이가 줄지 않는다)
   await bunny.click({ force: true });
-  await expect(carrot.locator('b')).toHaveText('3');
+  await expect(carrot.locator('b')).toHaveText('2');
   expect(await stars(page)).toBe(100);
   await noOverflow(page);
 });

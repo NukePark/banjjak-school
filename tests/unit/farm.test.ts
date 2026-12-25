@@ -19,7 +19,7 @@ describe('동물 농장 데이터', () => {
       expect(fruits, a.id).toContain(a.fav);
       if (a.gives) expect(INGREDIENTS.map((i) => i.id), a.id).toContain(a.gives);
       expect(a.need).toBeGreaterThanOrEqual(1);
-      expect(a.need).toBeLessThanOrEqual(3); // 기다리는 말(farmWait1~3)이 있는 만큼만
+      expect(a.need).toBeLessThanOrEqual(2); // 오래 기다리지 않게 (부모 제보: 기다리는 게 지루하다)
       expect(a.cost).toBeGreaterThanOrEqual(3);
     }
     expect(FEEDS.map((f) => f.id)).toEqual(fruits);
@@ -43,23 +43,25 @@ describe('동물 농장 데이터', () => {
 
 describe('동물 농장 규칙', () => {
   it('먹으면 자라고, 좋아하는 먹이는 두 배, 놀이 사이에는 정해진 횟수만 먹는다', () => {
-    expect([0, 2, 3, 7, 8, 50].map(stageOf)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([0, 1, 2, 5, 6, 50].map(stageOf)).toEqual([0, 0, 1, 1, 2, 2]);
     let p = { a: 'bunny', food: 0, meals: 0, prod: 0 };
     const a = fed(p, 'carrot')!; // 토끼는 당근을 제일 좋아한다
-    expect(a).toMatchObject({ food: 2, meals: 1, grew: false });
+    expect(a).toMatchObject({ food: 2, meals: 1, grew: true });
     const b = fed(a, 'apple')!;
-    expect(b).toMatchObject({ food: 3, meals: 2, grew: true });
-    expect(MEALS).toBe(2);
-    expect(fed(b, 'carrot')).toBeNull(); // 배불러요
-    p = { ...b, meals: 0 };
-    expect(fed(p, 'carrot')).toMatchObject({ food: 5, grew: false });
+    expect(b).toMatchObject({ food: 3, meals: 2, grew: false });
+    const c = fed(b, 'apple')!;
+    expect(c).toMatchObject({ food: 4, meals: 3, grew: false });
+    expect(MEALS).toBe(3);
+    expect(fed(c, 'carrot')).toBeNull(); // 배불러요
+    p = { ...c, meals: 0 };
+    expect(fed(p, 'carrot')).toMatchObject({ food: 6, grew: true });
   });
   it('다 자란 순간부터 선물을 세고, 다음 놀이 한 판 뒤에 첫 선물을 준다', () => {
-    const hen = fed({ a: 'hen', food: 6, meals: 0, prod: 40 }, 'corn')!;
-    expect(hen).toMatchObject({ food: 8, grew: true, prod: PRODUCT_EVERY - 1 });
+    const hen = fed({ a: 'hen', food: 4, meals: 0, prod: 40 }, 'corn')!;
+    expect(hen).toMatchObject({ food: 6, grew: true, prod: PRODUCT_EVERY - 1 });
     expect(productReady(hen)).toBe(false);
     expect(productReady({ ...hen, prod: PRODUCT_EVERY })).toBe(true);
-    expect(productReady({ a: 'hen', food: 7, meals: 0, prod: 99 })).toBe(false); // 아직 어리다
+    expect(productReady({ a: 'hen', food: 5, meals: 0, prod: 99 })).toBe(false); // 아직 어리다
     expect(productReady({ a: 'duck', food: 99, meals: 0, prod: 99 })).toBe(false); // 선물이 없는 동물
   });
   it('병아리는 다 자라면 닭이 된다', () => {

@@ -10,7 +10,7 @@
 | 낱말·아이템·아이콘 그림 347장 (과일, 동물, 간식, 꾸미기 장식, 스티커, 방 물건, 놀이 아이콘 등) | `assets/img/words/*.svg` (앱에는 `packs/words.json` 묶음으로) | Microsoft Fluent Emoji, "Color" 스타일 — https://github.com/microsoft/fluentui-emoji (커밋 1ffb34c) | MIT (`public/licenses/fluentui-emoji-MIT.txt`) | 2026-12-18, 2026-12-24 |
 | 캐릭터 12종과 직접 그린 장식(티아라, 날개, 망토 등), 숫자 놀이 그림(물고기, 조개, 악어, 기차, 보물 상자, 자물쇠) | `src/characters/`, `src/games/` | 이 앱을 위해 새로 그린 SVG (인어·유니콘·눈꽃 요정은 v1에서 옮겨 다듬음) | 이 저장소 | 2026-12-18 |
 | 친구 마을 물건(가구, 그네, 연못, 버섯 집, 열기구 등), 놀이 기구 장면, 벽지·바닥 무늬 | `src/village/` | 이 앱을 위해 새로 그린 SVG·CSS | 이 저장소 | 2026-12-24 |
-| 색칠 공부 그림 15장, 동물 농장 장면(알·둥지·풀밭), 음악실 악기, 획순 데이터(숫자·자모·알파벳) | `src/village/art-pages.ts`, `Farm.tsx`, `Music.tsx`, `src/play/writing/strokes.ts` | 이 앱을 위해 새로 그린 SVG·데이터 | 이 저장소 | 2026-12-24 |
+| 색칠 공부 그림 63장(유니콘·인어·요정과 공주·동물과 먹을 것 묶음 48장은 2026-12-25에 추가. 모두 새로 디자인), 동물 농장 장면(알·둥지·풀밭), 음악실 악기, 획순 데이터(숫자·자모·알파벳) | `src/village/art-pages.ts`·`art-pages-*.ts`, `Farm.tsx`, `Music.tsx`, `src/play/writing/strokes.ts` | 이 앱을 위해 새로 그린 SVG·데이터 | 이 저장소 | 2026-12-24 |
 | 앱 아이콘 | `public/icons/` | 이 앱을 위해 새로 그린 SVG | 이 저장소 | 2026-12-18 |
 
 - 받는 목록: `src/content/pictures.json`, 받는 스크립트: `npm run assets:images`

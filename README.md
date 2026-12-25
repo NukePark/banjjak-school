@@ -41,13 +41,24 @@ src/
   characters/  캐릭터와 꾸미기 아이템
   games/       세 나라 공통 틀(types·worlds·map), 숫자 놀이(num/), 한글·영어 놀이(sym/). 놀이 등록부: num/index.ts, sym/index.ts
   play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도, 쓰기판과 획순(writing/)
-  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, art-pages.ts, music-data.ts
+  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, music-data.ts. 색칠 그림은 art-pages.ts(묶음 목록)와 art-pages-*.ts(묶음별 그림), 그리는 도구는 art-kit.ts
   screens/     첫 화면, 옷장, 부모 화면(기록·설정), 처음 실행
   ui/          공통 부품: 그림·단추(bits), 아이콘(icons), 효과(fx), 넘기는 칸과 "더 있어요" 화살표(scroll)
   styles/      theme.css(색·모서리·그림자·움직임 값) + 화면별 모양
 tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
 scripts/       자료 만드는 스크립트
 ```
+
+## 색칠 그림을 늘릴 때
+
+묶음 파일(`src/village/art-pages-*.ts`)에 그림을 한 장 추가하고 점검한다.
+
+```
+npx tsx scripts/art-check.ts src/village/art-pages-unicorn.ts   # 규칙 검사 + .cache/art-shots/page-<id>.png 로 뽑아 보기
+npm run assets:audio                                             # 그림 이름을 읽어 주는 음성
+```
+
+칸은 크게(좁은 쪽 30 단위쯤), 작은 장식은 칸이 아니라 선(ink)으로 그린다. 숫자 자리(at)는 그 칸이 실제로 보이는 곳에 둔다.
 
 ## 스크롤되는 곳을 만들 때
 

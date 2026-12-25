@@ -40,7 +40,8 @@ function PlantArt({ seed, grow }: { seed: Seed; grow: number }) {
 
 export function Garden() {
   const s = state.value;
-  const [got, setGot] = useState<{ i: number; seed: Seed; n: number } | null>(null);
+  // 방금 딴 밭(칸 번호 → 딴 것). 따는 동안에도 다른 밭을 바로 딸 수 있다(부모 제보: 하나 딸 때마다 기다려야 해서 지루하다)
+  const [got, setGot] = useState<Record<number, { seed: Seed; n: number; t: number }>>({});
   useEffect(() => { say(anyRipe() ? LINES.ripeNow : LINES.villageGarden); }, []);
 
   const plant = (i: number, seed: Seed) => {
@@ -52,7 +53,6 @@ export function Garden() {
   };
   const tapPlot = (i: number) => {
     const p = s.plots[i];
-    if (got) return;
     if (!p) {
       say(LINES.pickSeed);
       sfx.pop();
@@ -73,12 +73,13 @@ export function Garden() {
       const box = seed.kind === 'fruit' ? st.pantry : st.bag;
       box[seed.id] = (box[seed.id] ?? 0) + seed.gives;
     });
-    setGot({ i, seed, n: seed.gives });
+    const t = Date.now();
+    setGot((g) => ({ ...g, [i]: { seed, n: seed.gives, t } }));
     sfx.win();
-    confetti(24);
-    // 딴 것을 같이 세어 본다: 하나, 둘, 셋…
+    confetti(14);
+    // 딴 것을 같이 세어 본다: 하나, 둘, 셋… (다른 밭을 바로 따면 그 밭 것을 센다)
     say(LINES.harvest, ...Array.from({ length: seed.gives }, (_, k) => native(k + 1)));
-    setTimeout(() => setGot(null), 2600);
+    setTimeout(() => setGot((g) => { if (g[i]?.t !== t) return g; const { [i]: _gone, ...rest } = g; return rest; }), 1500);
   };
   const more = () => {
     const cost = PLOT_STEPS[(s.plots.length - PLOTS_START) / 3];
@@ -108,8 +109,8 @@ export function Garden() {
             return (
               <button key={i} class={`plot ${ripe ? 'ripe' : ''} ${p ? '' : 'empty'}`} data-plot={i} aria-label={seed ? `${seed.name} ${ripe ? '다 자람' : '자라는 중'}` : '빈 밭'} onClick={() => tapPlot(i)}>
                 <span class="soil" />
-                {seed ? <PlantArt seed={seed} grow={p!.grow} /> : got?.i === i ? (
-                  <span class="picked">{Array.from({ length: got.n }, (_, k) => <i key={k} style={`--i:${k}`}><Pic id={got.seed.id} size="sm" /></i>)}</span>
+                {seed ? <PlantArt seed={seed} grow={p!.grow} /> : got[i] ? (
+                  <span class="picked" key={got[i].t}>{Array.from({ length: got[i].n }, (_, k) => <i key={k} style={`--i:${k}`}><Pic id={got[i].seed.id} size="sm" /></i>)}</span>
                 ) : <span class="plus">+</span>}
                 {seed && !ripe && (
                   <span class="growdots"><Pic id={seed.id} size="sm" />{Array.from({ length: seed.need }, (_, k) => <i key={k} class={k < p!.grow ? 'd' : ''} />)}</span>

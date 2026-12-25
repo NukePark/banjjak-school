@@ -211,36 +211,46 @@ export function Room() {
 
 /**
  * 끌어서 옮기기: 움직이면 onMove(손을 뗄 때 한 번), 살짝 누르면 onTap.
- * 끄는 동안에는 화면을 다시 그리지 않고 그 물건의 transform만 바로 바꾼다
- * (자리 계산·다시 칠하기 없이 손가락을 매 프레임 따라오게 — 아이패드에서 뚝뚝 끊겨 보이던 것을 고침).
+ * 손가락을 부드럽게 따라오게 하려고:
+ *  - 끄는 동안에는 화면을 다시 그리지 않고 그 물건의 transform만 바로 바꾼다 (자리 계산·다시 칠하기 없음)
+ *  - 손을 대는 순간 그 물건을 따로 떠 있는 층으로 올려 두고(.held), 움직이기 시작하면 바로 따라온다(머뭇거리다 툭 튀지 않게)
+ *  - 끄는 동안 방 안의 움직이는 그림(친구의 동물·반짝이 장식)을 멈춘다(.moving). 그 그림들은 움직일 때마다
+ *    방 전체를 다시 칠하게 해서, 끄는 물건이 뚝뚝 끊겨 보이는 원인이었다
  */
 function useMovable(at: { x: number; y: number }, onMove: (x: number, y: number) => void, onTap: () => void) {
-  const drag = useRef<{ el: HTMLElement; id: number; px: number; py: number; w: number; h: number; ax: number; ay: number; x: number; y: number; moved: boolean } | null>(null);
+  const drag = useRef<{ el: HTMLElement; scene: HTMLElement; id: number; px: number; py: number; w: number; h: number; ax: number; ay: number; x: number; y: number; moved: boolean } | null>(null);
   const down = (e: PointerEvent) => {
     if (drag.current) return; // 손가락 하나만
-    const el = e.currentTarget as HTMLElement, box = el.parentElement!.getBoundingClientRect();
+    const el = e.currentTarget as HTMLElement, scene = el.parentElement!, box = scene.getBoundingClientRect();
     try { el.setPointerCapture(e.pointerId); } catch { /* 없음 */ }
-    drag.current = { el, id: e.pointerId, px: e.clientX, py: e.clientY, w: box.width, h: box.height, ax: at.x, ay: at.y, x: at.x, y: at.y, moved: false };
+    el.classList.add('held');
+    scene.classList.add('moving');
+    drag.current = { el, scene, id: e.pointerId, px: e.clientX, py: e.clientY, w: box.width, h: box.height, ax: at.x, ay: at.y, x: at.x, y: at.y, moved: false };
   };
   const move = (e: PointerEvent) => {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
     const dx = e.clientX - d.px, dy = e.clientY - d.py;
-    if (!d.moved) {
-      if (Math.hypot(dx, dy) < 8) return;
+    if (!d.moved && Math.hypot(dx, dy) >= 8) {
       d.moved = true;
       d.el.classList.add('dragging');
     }
     d.x = clamp(d.ax + (dx / d.w) * 100, 2, 98);
     d.y = clamp(d.ay + (dy / d.h) * 100, 4, 96);
-    d.el.style.transform = `translate(-50%, -50%) translate3d(${(((d.x - d.ax) / 100) * d.w).toFixed(1)}px, ${(((d.y - d.ay) / 100) * d.h).toFixed(1)}px, 0)`;
+    // 반 픽셀 단위로 맞춘다 (아이패드 화면의 한 점. 그림이 흐려지거나 다시 칠해지지 않게)
+    const tx = Math.round(((d.x - d.ax) / 100) * d.w * 2) / 2, ty = Math.round(((d.y - d.ay) / 100) * d.h * 2) / 2;
+    d.el.style.transform = `translate(-50%, -50%) translate3d(${tx}px, ${ty}px, 0)`;
   };
   const up = (e: PointerEvent) => {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
     drag.current = null;
-    d.el.classList.remove('dragging');
-    if (!d.moved) return onTap();
+    d.el.classList.remove('held', 'dragging');
+    d.scene.classList.remove('moving');
+    if (!d.moved) {
+      d.el.style.transform = '';
+      return onTap();
+    }
     // 놓은 자리로 바로 바꿔 두고(깜빡임 없이) 기록한다
     d.el.style.left = `${d.x}%`;
     d.el.style.top = `${d.y}%`;

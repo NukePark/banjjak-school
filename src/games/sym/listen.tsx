@@ -9,7 +9,7 @@ import { Cards, ChoiceQ, Prompt, Round, useChoice, type Done } from '../../play/
 import { Chest, KeyArt } from '../../ui/art';
 import { Pic } from '../../ui/bits';
 import { FishBody } from '../num/fishing';
-import { askFind, choicesFor, Face, faceCls, lowerNow, picFaces, roundProps, symsFor, tellAnswer, type SymProps } from './common';
+import { askFind, choicesFor, Face, faceCls, lowerNow, picFaces, roundProps, symsFor, tellAnswer, wordFor, type SymProps } from './common';
 
 /* ---------- 배우기 ---------- */
 
@@ -23,7 +23,7 @@ function LearnCard({ s, lv }: { s: Sym; lv: SymLevel }) {
   const word = s.word && s.pic ? (
     <>
       <Pic photo id={s.pic} size="lg" alt={s.word} />
-      <div class="word">{lv.lang === 'ko' && s.word.startsWith(s.text) ? <><span class="hl">{s.text}</span>{s.word.slice(s.text.length)}</> : lv.lang === 'ko' && lv.kind !== 'syllable' ? <><span class="hl">{s.word[0]}</span>{s.word.slice(1)}</> : s.word}</div>
+      <div class="word">{lv.lang === 'ko' && s.word.startsWith(s.text) ? <><span class="hl">{s.text}</span>{s.word.slice(s.text.length)}</> : lv.lang === 'ko' && lv.kind !== 'syllable' ? <><span class="hl">{s.word[0]}</span>{s.word.slice(1)}</> : lv.kind === 'letter' ? <span class="lt"><span class="hl">{wordFor(lv, s.word)[0]}</span>{s.word.slice(1)}</span> : s.word}</div>
     </>
   ) : null;
   if (lv.kind === 'word') {
@@ -38,7 +38,7 @@ function LearnCard({ s, lv }: { s: Sym; lv: SymLevel }) {
   const parts = lv.kind === 'syllable' ? jamoOf(s.text) : null;
   return (
     <>
-      <div class="bigl">{s.text}{s.pair ? ` ${s.pair}` : ''}</div>
+      <div class="bigl">{s.pair ? `${s.pair} ${s.text}` : s.text}</div>
       {lv.lang === 'ko' && lv.kind !== 'syllable' && <div class="read">{s.say[0] as string}</div>}
       {parts && <div class="mk small"><span class="mj">{parts[0]}</span><b>+</b><span class="mj">{parts[1]}</span></div>}
       {word}

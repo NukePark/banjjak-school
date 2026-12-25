@@ -2,17 +2,27 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeState } from '../../src/core/store';
 import { speechCatalog } from '../../src/content/catalog';
-import { ALL_PAINTS, ART_COLORS, ART_PAGES, ART_PAINTS, allColored, artFrameId, numberDone, paintById } from '../../src/village/art-pages';
+import { ALL_PAINTS, ART_COLORS, ART_GROUPS, ART_PAGES, ART_PAINTS, allColored, artFrameId, groupOfPage, numberDone, paintById } from '../../src/village/art-pages';
 import { roomItem } from '../../src/village/data';
 
 const uniq = (ids: string[]) => expect(new Set(ids).size).toBe(ids.length);
 
 describe('색칠 그림', () => {
-  it('열두 장이 넘고, 처음 세 장은 공짜, 나머지는 별 3~8개', () => {
-    expect(ART_PAGES.length).toBeGreaterThanOrEqual(12);
+  it('예순 장이 넘고, 묶음마다 첫 장은 공짜, 나머지는 별 2~8개', () => {
+    expect(ART_PAGES.length).toBeGreaterThanOrEqual(60);
     uniq(ART_PAGES.map((p) => p.id));
-    expect(ART_PAGES.filter((p) => !p.cost).map((p) => p.id)).toEqual(ART_PAGES.slice(0, 3).map((p) => p.id));
-    for (const p of ART_PAGES.slice(3)) { expect(p.cost, p.id).toBeGreaterThanOrEqual(3); expect(p.cost, p.id).toBeLessThanOrEqual(8); }
+    uniq(ART_PAGES.map((p) => p.name));
+    uniq(ART_PAGES.map((p) => p.en));
+    uniq(ART_GROUPS.map((g) => g.id));
+    for (const g of ART_GROUPS) {
+      expect(g.pages.length, g.id).toBeGreaterThanOrEqual(10);
+      expect(g.pages[0].cost, g.id).toBe(0);
+      for (const p of g.pages) { expect(groupOfPage(p.id)?.id).toBe(g.id); if (p.cost) { expect(p.cost, p.id).toBeGreaterThanOrEqual(2); expect(p.cost, p.id).toBeLessThanOrEqual(8); } }
+    }
+    // 아이가 좋아하는 유니콘·인어·요정은 묶음마다 여러 장 (부모 요청: 같은 유니콘도 여러 도안으로)
+    for (const id of ['unicorn', 'mermaid', 'fairy']) expect(ART_GROUPS.find((g) => g.id === id)!.pages.length, id).toBeGreaterThanOrEqual(12);
+    // 예전부터 있던 그림의 id는 그대로다 (칠해 둔 기록·액자가 남아 있다)
+    for (const id of ['butterfly', 'flower', 'fish', 'cat', 'unicorn']) expect(ART_PAGES.some((p) => p.id === id), id).toBe(true);
   });
   it('칸 id가 겹치지 않고, 길은 닫혀 있고, 숫자는 1~6에서 빠짐없이 쓴다', () => {
     for (const p of ART_PAGES) {
@@ -39,7 +49,7 @@ describe('색칠 그림', () => {
     }
   });
   it('다 칠했는지, 숫자대로 칠했는지를 가린다', () => {
-    const p = ART_PAGES[0];
+    const p = ART_PAGES.find((x) => x.id === 'butterfly')!;
     const byNumber = Object.fromEntries(p.regions.map((r) => [r.id, p.key[r.n - 1]]));
     expect(numberDone(p, byNumber)).toBe(true);
     expect(allColored(p, byNumber)).toBe(true);
@@ -66,6 +76,7 @@ describe('물감', () => {
   it('그림·색깔·물감 이름은 한국어와 영어로 읽어 준다', () => {
     const cat = new Set(speechCatalog().map((e) => e.lang + '|' + e.text));
     for (const x of [...ART_PAGES, ...ALL_PAINTS]) { expect(cat.has('ko|' + x.name), x.name).toBe(true); expect(cat.has('en|' + x.en), x.en).toBe(true); }
+    for (const g of ART_GROUPS) expect(cat.has('ko|' + g.name), g.name).toBe(true);
   });
 });
 

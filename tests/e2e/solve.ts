@@ -58,6 +58,12 @@ export async function solveOne(page: Page) {
   if (await page.locator('button.clam').count()) {
     await page.locator('button.clam').click({ force: true });
   }
+  if (await page.locator('.abcboard').count()) {
+    // ABC 노래: 글자 몇 개를 눌러 보면 넘어갈 수 있다
+    for (const L of ['a', 'c', 'e', 'k', 'z', 'm']) await page.locator('.abc-cell').filter({ hasText: new RegExp(`^${L}$`, 'i') }).click();
+    await page.getByRole('button', { name: '다 들었어!' }).click();
+    return;
+  }
   if (await page.getByRole('button', { name: '다 봤어!' }).count() || await page.getByRole('button', { name: '다음' }).count()) {
     for (let g = 0; g < 40 && !(await page.getByRole('button', { name: '다 봤어!' }).count()); g++) await page.getByRole('button', { name: '다음' }).click();
     await page.getByRole('button', { name: '다 봤어!' }).click();
@@ -105,11 +111,13 @@ export async function solveGame(page: Page) {
   for (let i = 0; i < 12; i++) {
     if (await page.locator('.endbox').count()) return;
     if (await page.locator('.advmap').count()) return; // 배우기 카드는 끝나면 바로 지도로
+    if (await page.locator('.acts').count()) return; // 놀이 고르기에서 연 카드·ABC 노래는 끝나면 바로 목록으로
     const q = await page.locator('.stage').last().getAttribute('data-q');
     await solveOne(page);
     // 다음 문제로 바뀌거나 끝날 때까지
-    await expect.poll(async () => (await page.locator('.endbox').count()) > 0 || (await page.locator('.advmap').count()) > 0 || (await page.locator('.stage').last().getAttribute('data-q')) !== q || (await page.locator('.memcard').count()) > 0, { timeout: 8000 }).toBe(true);
+    await expect.poll(async () => (await page.locator('.endbox').count()) > 0 || (await page.locator('.advmap').count()) > 0 || (await page.locator('.acts').count()) > 0 || (await page.locator('.stage').last().getAttribute('data-q')) !== q || (await page.locator('.memcard').count()) > 0, { timeout: 8000 }).toBe(true);
   }
+  if (await page.locator('.acts').count()) return;
   await expect(page.locator('.endbox')).toBeVisible();
 }
 

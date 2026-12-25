@@ -14,7 +14,7 @@ import { nameCallText, growMore, GROW_RANGE, ingredientPrompt } from './lines';
 import { ALL_ROOM_ITEMS, PET_ITEMS, FLOORS, FRIEND_GIFT_NAMES, ingredientById, INGREDIENTS, RECIPES, RIDES, SEEDS, STICKER_PAGES, WALLS } from '../village/data';
 import { farmNames } from '../village/farm-data';
 import { INSTRUMENTS, SONGS } from '../village/music-data';
-import { ALL_PAINTS, ART_PAGES } from '../village/art-pages';
+import { ALL_PAINTS, ART_GROUPS, ART_PAGES } from '../village/art-pages';
 
 /** 음성 묶음 파일 단위: 안내 문장 / 숫자 / 한글 낱말 / 영어 / 친구 마을 / 아이 이름 */
 export type AudioGroup = 'lines' | 'num' | 'ko' | 'en' | 'vill' | 'name';
@@ -54,6 +54,7 @@ export function speechCatalog(): CatalogEntry[] {
   farmNames().forEach((a) => { vill(a.ko); vill(a.en, 'en'); });
   [...INSTRUMENTS, ...SONGS].forEach((x) => vill(x.name)); // 음악실 악기·노래 이름
   [...ART_PAGES, ...ALL_PAINTS].forEach((x) => { vill(x.name); vill(x.en, 'en'); }); // 색칠 공부 그림·색깔·물감 이름
+  ART_GROUPS.forEach((g) => vill(g.name)); // 그림 묶음 이름
   CALL_NAMES.forEach((n) => add('name', nameCallText(n)));
   return [...out.values()];
 }

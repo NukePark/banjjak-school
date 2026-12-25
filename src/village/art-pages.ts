@@ -74,100 +74,12 @@ export const paintById = (id: string | undefined) => (id ? PAINT_MAP.get(id) : u
 
 /* ================= 그림 ================= */
 
-export interface ArtRegion {
-  id: string;
-  /** 숫자대로 칠할 때의 숫자 (1~6) */
-  n: number;
-  /** 닫힌 길 */
-  d: string;
-  /** 숫자를 적는 자리 (칸에서 보이는 곳) */
-  at: [number, number];
-}
-export interface ArtPage {
-  id: string;
-  name: string;
-  en: string;
-  /** 0 = 처음부터 있는 그림 */
-  cost: number;
-  /** 숫자 1, 2, 3…의 색 (ART_COLORS의 id) */
-  key: string[];
-  regions: ArtRegion[];
-  /** 칠하지 않는 선 (눈·입·무늬). 선 색은 currentColor */
-  ink: string;
-}
-
-export const ART_W = 400;
-export const ART_H = 300;
-/** 선 색: 진한 자두색 */
-export const ART_INK = '#4b2e6e';
-
-/* ----- 모양 만들기 ----- */
-const f = (n: number) => +n.toFixed(1);
-const C = (cx: number, cy: number, r: number) => `M${f(cx - r)} ${cy}A${r} ${r} 0 1 0 ${f(cx + r)} ${cy}A${r} ${r} 0 1 0 ${f(cx - r)} ${cy}Z`;
-/** 타원 (rot: 시계 방향으로 기울인 각도) */
-const E = (cx: number, cy: number, rx: number, ry: number, rot = 0) => {
-  const a = (rot * Math.PI) / 180, dx = rx * Math.cos(a), dy = rx * Math.sin(a);
-  return `M${f(cx - dx)} ${f(cy - dy)}A${rx} ${ry} ${rot} 1 0 ${f(cx + dx)} ${f(cy + dy)}A${rx} ${ry} ${rot} 1 0 ${f(cx - dx)} ${f(cy - dy)}Z`;
-};
-/** 둥근 네모 */
-const R = (x: number, y: number, w: number, h: number, r: number) =>
-  `M${x + r} ${y}L${x + w - r} ${y}Q${x + w} ${y} ${x + w} ${y + r}L${x + w} ${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}L${x + r} ${y + h}Q${x} ${y + h} ${x} ${y + h - r}L${x} ${y + r}Q${x} ${y} ${x + r} ${y}Z`;
-/** (0,0)을 가운데로 그린 모양을 옮기고 키운다 (M·L·C·Q만 쓴 길) */
-const put = (tpl: string, cx: number, cy: number, s = 1) => {
-  let i = 0;
-  return tpl.replace(/-?\d+(\.\d+)?/g, (m) => String(f((i++ % 2 ? cy : cx) + s * +m)));
-};
-const HEART = 'M0 19C-32 -2 -25 -22 -11 -22C-4 -22 0 -17 0 -12C0 -17 4 -22 11 -22C25 -22 32 -2 0 19Z';
-const CLOUD = 'M-25 24C-47 24 -50 -3 -28 -7C-26 -30 10 -32 17 -11C40 -17 50 17 27 24Z';
-const FLAME = 'M0 -17C11 -4 11 9 0 11C-11 9 -11 -4 0 -17Z';
-const star = (cx: number, cy: number, R0: number, inner = 0.52) => {
-  const p: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (Math.PI / 5) * i - Math.PI / 2, q = i % 2 ? R0 * inner : R0;
-    p.push(`${f(cx + Math.cos(a) * q)} ${f(cy + Math.sin(a) * q)}`);
-  }
-  return `M${p.join('L')}Z`;
-};
-/** 꽃잎이 n장인 꽃 (둥근 꽃잎이 이어진 한 칸) */
-const bloom = (cx: number, cy: number, r0: number, n = 5) => {
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = (Math.PI * 2 * i) / n - Math.PI / 2 - Math.PI / n;
-    return [f(cx + Math.cos(a) * r0), f(cy + Math.sin(a) * r0)];
-  });
-  const rho = f(r0 * Math.sin(Math.PI / n) * 1.12);
-  return `M${pts[0][0]} ${pts[0][1]}` + pts.map((_, i) => { const q = pts[(i + 1) % n]; return `A${rho} ${rho} 0 1 1 ${q[0]} ${q[1]}`; }).join('') + 'Z';
-};
-/** 좌우로 뒤집기 (x = 200 기준) */
-const mir = (d: string) =>
-  d.replace(/([MLCQAZ])([^MLCQAZ]*)/g, (_, c: string, rest: string) => {
-    const v = rest.trim().split(/[\s,]+/).filter(Boolean).map(Number);
-    if (c === 'A') return `A${v[0]} ${v[1]} ${-v[2]} ${v[3]} ${1 - v[4]} ${f(ART_W - v[5])} ${v[6]}`;
-    return c + v.map((x, i) => (i % 2 ? x : f(ART_W - x))).join(' ');
-  });
-
-const BG = R(8, 8, 384, 284, 20);
-/** 바탕 아래쪽의 땅 (y0: 양 끝 높이, ym: 가운데로 당기는 높이) */
-const ground = (y0: number, ym: number) => `M8 ${y0}Q200 ${ym} 392 ${y0}L392 272Q392 292 372 292L28 292Q8 292 8 272Z`;
-
-const reg = (id: string, n: number, d: string, x: number, y: number): ArtRegion => ({ id, n, d, at: [x, y] });
-const cir = (id: string, n: number, cx: number, cy: number, r: number, at?: [number, number]): ArtRegion => ({ id, n, d: C(cx, cy, r), at: at ?? [cx, cy] });
-const ell = (id: string, n: number, cx: number, cy: number, rx: number, ry: number, rot = 0, at?: [number, number]): ArtRegion => ({ id, n, d: E(cx, cy, rx, ry, rot), at: at ?? [cx, cy] });
-const box = (id: string, n: number, x: number, y: number, w: number, h: number, r: number, at?: [number, number]): ArtRegion => ({ id, n, d: R(x, y, w, h, r), at: at ?? [x + w / 2, y + h / 2] });
-/** 좌우 짝: 왼쪽 칸과 그 거울상 */
-const pair = (id: string, n: number, d: string, x: number, y: number, n2 = n): ArtRegion[] => [reg(id + 'L', n, d, x, y), reg(id + 'R', n2, mir(d), ART_W - x, y)];
-
-/* ----- 선(ink) 만들기 ----- */
-const eye = (x: number, y: number, r = 5.5) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/><circle cx="${f(x - r * 0.3)}" cy="${f(y - r * 0.35)}" r="${f(r * 0.34)}" fill="#fff" stroke="none"/>`;
-const smile = (x: number, y: number, w: number, dip = w * 0.9) => `<path d="M${x - w} ${y}Q${x} ${f(y + dip)} ${x + w} ${y}"/>`;
-const line = (d: string) => `<path d="${d}"/>`;
-const dot = (x: number, y: number, r = 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
-/** 해님의 햇살 */
-const rays = (cx: number, cy: number, r1: number, r2: number, n = 8, from = 0) =>
-  line(Array.from({ length: n }, (_, i) => {
-    const a = (Math.PI * 2 * i) / n + from;
-    return `M${f(cx + Math.cos(a) * r1)} ${f(cy + Math.sin(a) * r1)}L${f(cx + Math.cos(a) * r2)} ${f(cy + Math.sin(a) * r2)}`;
-  }).join(''));
+import { f, C, E, R, put, HEART, CLOUD, FLAME, star, bloom, mir, BG, ground, reg, cir, ell, box, pair, eye, smile, line, dot, rays, ART_W, type ArtPage } from './art-kit';
+import { UNICORN_PAGES } from './art-pages-unicorn';
+import { MERMAID_PAGES } from './art-pages-mermaid';
+import { FAIRY_PAGES } from './art-pages-fairy';
+import { FUN_PAGES } from './art-pages-fun';
+export { ART_W, ART_H, ART_INK, type ArtRegion, type ArtPage } from './art-kit';
 
 /* ----- 그림들 ----- */
 
@@ -476,8 +388,21 @@ const unicorn: ArtPage = {
     + smile(206, 242, 10, 7) + line('M194 44L220 52M188 70L226 78') + line('M149 68L154 92M263 68L258 92'),
 };
 
-/** 그림 목록 (앞의 세 장은 처음부터 있다) */
-export const ART_PAGES: ArtPage[] = [butterfly, flower, fish, icecream, strawberry, cat, bunny, rainbow, cake, house, turtle, rocket, tree, balloon, unicorn];
+/**
+ * 그림 묶음: 그림 고르기 화면에서 묶음을 먼저 고른다. 아이가 좋아하는 유니콘·인어·요정이 앞.
+ * 묶음마다 첫 장은 공짜(처음부터 있다). 그림을 늘리려면 묶음 파일(art-pages-*.ts)에 한 장 추가한다.
+ */
+export interface ArtGroup { id: string; name: string; pages: ArtPage[] }
+export const ART_GROUPS: ArtGroup[] = [
+  { id: 'unicorn', name: '유니콘', pages: [...UNICORN_PAGES, unicorn] },
+  { id: 'mermaid', name: '인어', pages: MERMAID_PAGES },
+  { id: 'fairy', name: '요정과 공주', pages: FAIRY_PAGES },
+  { id: 'fun', name: '동물과 먹을 것', pages: FUN_PAGES },
+  { id: 'basic', name: '여러 가지', pages: [butterfly, flower, fish, icecream, strawberry, cat, bunny, rainbow, cake, house, turtle, rocket, tree, balloon] },
+];
+/** 모든 그림 */
+export const ART_PAGES: ArtPage[] = ART_GROUPS.flatMap((g) => g.pages);
+export const groupOfPage = (pageId: string) => ART_GROUPS.find((g) => g.pages.some((p) => p.id === pageId));
 const PAGE_MAP = new Map(ART_PAGES.map((p) => [p.id, p]));
 export const artPage = (id: string) => PAGE_MAP.get(id);
 
