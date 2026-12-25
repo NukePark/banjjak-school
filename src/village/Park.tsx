@@ -1,4 +1,4 @@
-// 놀이공원: 별을 다섯 개씩 넣어 놀이 기구를 짓고(큰 목표), 다 지으면 친구들을 태우고 논다
+// 놀이공원: 별을 다섯 개씩 넣어 놀이 기구를 짓고, 다 지으면 탈 때마다 별(입장료)을 내고 친구들을 태운다
 import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { say, sfx } from '../core/audio';
@@ -60,15 +60,26 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
   };
   const start = async () => {
     if (run) return;
-    if (r.id === 'rocket') {
-      // 다섯부터 거꾸로 세고 발사
-      setRun(true);
-      return;
-    }
+    // 탈 때마다 입장료를 낸다. 별이 모자라면 줄지 않는다
+    if (state.value.stars < r.fee) return notEnough(r.fee);
+    mutate((st) => { st.stars -= r.fee; });
     setRun(true);
+    // 다섯부터 거꾸로 세고 발사 (소리는 RocketScene이 낸다)
+    if (r.id === 'rocket') return;
     sfx.tune();
-    say(r.id === 'fireworks' ? LINES.tapSky : LINES.rideGo);
-    later(5200, () => { sfx.tune(); say(LINES.whee); });
+    if (r.id === 'fireworks') {
+      say(LINES.tapSky);
+      later(5200, () => { sfx.squeal(2); say(LINES.whee2); });
+    } else {
+      say(LINES.rideGo);
+      // 타는 동안 "꺄아~!" 소리가 몇 번 난다 (말과 겹치지 않게 사이사이에)
+      const k = Math.floor(Math.random() * 3);
+      later(2300, () => sfx.squeal(k));
+      later(4200, () => sfx.squeal(k + 1));
+      later(5600, () => say([LINES.whee, LINES.whee2, LINES.whee3][k]));
+      later(7900, () => sfx.squeal(k + 2));
+      later(9600, () => sfx.squeal(k));
+    }
     later(11000, () => setRun(false));
   };
   const friends = myFriends();
@@ -88,7 +99,7 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
         {ok ? (
           <>
             {friends.length > 1 && <button class="btn soft big-btn" aria-label="친구 바꾸기" disabled={run} onClick={() => { setShift((x) => (x + Math.max(1, r.seats)) % friends.length); sfx.pop(); }}>🔄 친구 바꾸기</button>}
-            <button class="btn go big-btn" disabled={run} onClick={start}>{r.id === 'rocket' ? '🚀 발사!' : r.id === 'fireworks' ? '🎆 시작!' : '🎵 출발!'}</button>
+            <button class="btn go big-btn" data-fee={r.fee} disabled={run} onClick={start}>{r.id === 'rocket' ? '🚀 발사!' : r.id === 'fireworks' ? '🎆 시작!' : '🎵 출발!'} <span class="ridefee" aria-label={`별 ${r.fee}개`}><StarIcon size={26} />{r.fee}</span></button>
           </>
         ) : (
           <>
@@ -343,11 +354,17 @@ function RocketScene({ ch, run, onEnd }: { ch?: string; run: boolean; onEnd: () 
       setPhase('up');
       sfx.tune();
       say(LINES.liftoff);
-      await wait(4200);
+      await wait(1900);
+      if (!alive) return;
+      sfx.squeal(1);
+      await wait(2300);
       if (!alive) return;
       say(LINES.whee);
       setPhase('down');
-      await wait(4600);
+      await wait(1700);
+      if (!alive) return;
+      sfx.squeal(2);
+      await wait(2900);
       if (!alive) return;
       setPhase('wait');
       onEnd();

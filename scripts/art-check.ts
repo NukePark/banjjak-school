@@ -26,7 +26,7 @@ for (const p of pages) {
   if (!/^[a-z][a-z0-9]*$/.test(p.id)) bad('그림 id는 소문자·숫자만');
   if (!p.name || !p.en) bad('name(한국어)·en(영어)이 있어야 한다');
   if (p.regions.length < 8 || p.regions.length > 18) bad(`칸은 8~18개 (지금 ${p.regions.length})`);
-  if (p.key.length > 6 || new Set(p.key).size !== p.key.length) bad('key는 서로 다른 색 6개까지');
+  if (p.key.length > 8 || new Set(p.key).size !== p.key.length) bad('key는 서로 다른 색 8개까지 (보통 6개까지, 일곱 색 무지개만 7~8개)');
   for (const k of p.key) if (!ART_COLORS.some((c) => c.id === k)) bad(`없는 색 ${k}`);
   if (new Set(p.regions.map((r) => r.id)).size !== p.regions.length) bad('칸 id가 겹친다');
   const used = [...new Set(p.regions.map((r) => r.n))].sort().join();

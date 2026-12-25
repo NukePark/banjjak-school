@@ -35,7 +35,7 @@ async function tap(page: Page, pageId: string, regionId: string) {
   await page.mouse.click(box.x + (x / 400) * box.width, box.y + (y / 300) * box.height);
 }
 const hex = (id: string) => paintById(id)!.hex!;
-/** 그림 묶음을 고른다 (유니콘 / 인어 / 요정과 공주 / 동물과 먹을 것 / 여러 가지) */
+/** 그림 묶음을 고른다 (무지개 / 유니콘 / 인어 / 요정과 공주 / 동물 / 바다 친구 / 먹을 것 / 탈것 / 꽃과 나무 / 여러 가지) */
 const openGroup = (page: Page, id: string) => page.locator(`[data-group=${id}]`).click();
 /** 그림 카드: 그 그림이 든 묶음을 먼저 고른다 */
 async function card(page: Page, pageId: string) {
@@ -43,7 +43,9 @@ async function card(page: Page, pageId: string) {
   if (!(await c.count())) await openGroup(page, groupOfPage(pageId)!.id);
   return c;
 }
-const BASIC = ART_GROUPS.find((g) => g.id === 'basic')!.pages;
+/** 동물 묶음: 고양이(별 3개)가 여기 있다 */
+const ANIMAL = ART_GROUPS.find((g) => g.id === 'animal')!.pages;
+const LOCKED = ANIMAL.filter((p) => p.cost > 0).length;
 const butterfly = ART_PAGES.find((p) => p.id === 'butterfly')!;
 const byNumber = (p: (typeof ART_PAGES)[number]) => Object.fromEntries(p.regions.map((r) => [r.id, p.key[r.n - 1]]));
 
@@ -58,8 +60,8 @@ test('마음대로: 색을 골라 칸을 칠하면 다시 켜도 남고, 지우�
     await expect(page.locator('.art-card.locked')).toHaveCount(g.pages.filter((x) => x.cost > 0).length);
     await expect(page.locator('.art-card').first()).not.toHaveClass(/locked/);
   }
-  await openGroup(page, 'basic');
-  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 3);
+  await openGroup(page, 'animal');
+  await expect(page.locator('.art-card.locked')).toHaveCount(LOCKED);
   await noOverflow(page);
   await (await card(page, 'butterfly')).click();
   await noOverflow(page);
@@ -150,7 +152,7 @@ test('그림과 특별 물감은 별로 사고, 별이 모자라면 줄지 않�
   await page.locator('.art-sw[data-paint=rainbow]').click();
   await expect(page.getByRole('button', { name: '응!' })).toHaveCount(0);
   await page.getByRole('button', { name: '뒤로' }).click();
-  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 4);
+  await expect(page.locator('.art-card.locked')).toHaveCount(LOCKED - 1);
   await (await card(page, 'unicorn')).click();
   await expect(page.getByRole('button', { name: '응!' })).toHaveCount(0);
   expect(await stars(page)).toBe(1);
@@ -158,8 +160,8 @@ test('그림과 특별 물감은 별로 사고, 별이 모자라면 줄지 않�
   await page.waitForTimeout(400);
   await page.reload();
   await visit(page, 'art');
-  await openGroup(page, 'basic');
-  await expect(page.locator('.art-card.locked')).toHaveCount(BASIC.length - 4);
+  await openGroup(page, 'animal');
+  await expect(page.locator('.art-card.locked')).toHaveCount(LOCKED - 1);
   await (await card(page, 'cat')).click();
   await expect(page.locator('.art-sw[data-paint=gold]')).not.toHaveClass(/locked/);
   await expect(region(page, 'head')).toHaveAttribute('data-fill', 'gold');
@@ -190,7 +192,7 @@ test('다 칠한 그림은 액자로 만들어 친구 방에 건다', async ({ p
 });
 
 test('모든 그림: 칸마다 숫자 자리를 누르면 그 칸이 칠해진다', async ({ page }) => {
-  test.setTimeout(300_000); // 그림 예순 장 남짓을 하나씩 열어 본다
+  test.setTimeout(600_000); // 그림 백스무 장 남짓을 하나씩 열어 본다
   await openWith(page, { art: { pages: ART_PAGES.map((p) => p.id) } });
   await visit(page, 'art');
   for (const p of ART_PAGES) {
@@ -209,4 +211,30 @@ test('모든 그림: 칸마다 숫자 자리를 누르면 그 칸이 칠해진�
     await noOverflow(page);
     await page.getByRole('button', { name: '뒤로' }).click();
   }
+});
+
+test('일곱 색 무지개: 숫자가 8까지 있어도 색 단추가 한 화면에 들어가고, 띠마다 제 색으로 칠해진다', async ({ page }) => {
+  const rb = ART_PAGES.find((p) => p.id === 'rb1')!;
+  expect(rb.cost).toBe(0);
+  const col = byNumber(rb);
+  delete col.band7;
+  await openWith(page, { art: { col: { rb1: col } } });
+  await visit(page, 'art');
+  await expect(page.locator('.art-group').first()).toHaveAttribute('data-group', 'rainbow'); // 무지개 묶음이 맨 앞, 처음부터 열려 있다
+  await (await card(page, 'rb1')).click();
+  await page.getByRole('tab', { name: '숫자대로' }).click();
+  await expect(page.locator('.art-sw.big')).toHaveCount(8);
+  await noOverflow(page);
+  // 색 단추 여덟 개가 모두 화면 안에 있다 (아래로 넘어가 스크롤해야 하면 아이가 못 찾는다)
+  const view = page.viewportSize()!;
+  for (const b of await page.locator('.art-sw.big').all()) {
+    const r = (await b.boundingBox())!;
+    expect(r.y + r.height).toBeLessThanOrEqual(view.height);
+    expect(r.width).toBeGreaterThanOrEqual(64);
+  }
+  await expect(page.locator('.art-sw[data-num="7"]')).toHaveAttribute('aria-pressed', 'true'); // 남은 숫자가 골라져 있다
+  await tap(page, 'rb1', 'band7');
+  await expect(region(page, 'band7')).toHaveAttribute('fill', hex('purple'));
+  await expect(page.locator('.art-plus')).toBeVisible();
+  expect(await stars(page)).toBe(103);
 });

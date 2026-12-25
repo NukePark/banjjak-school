@@ -147,20 +147,42 @@ test('스티커북: 봉투는 겹치지 않고, 한 쪽을 다 모으면 황금 
   await expect(page.locator('[data-placed="trophy-fruit"]')).toHaveCount(1);
 });
 
-test('놀이공원: 별을 넣어 다 지으면 탈 수 있고, 별이 모자라면 줄지 않는다', async ({ page }) => {
-  await openWith(page, { stars: 22 });
+test('놀이공원: 별을 넣어 다 지으면 입장료를 내고 타고, 별이 모자라면 줄지 않는다', async ({ page }) => {
+  await openWith(page, { stars: 13 });
   await visit(page, 'park');
   await noOverflow(page);
   await page.locator('[data-ride=slide]').click();
   const pay = page.getByRole('button', { name: '별 넣기' });
-  for (let i = 0; i < 4; i++) await pay.click();
+  for (let i = 0; i < 2; i++) await pay.click(); // 미끄럼틀은 별 10개
+  expect(await stars(page)).toBe(3);
+  // 탈 때마다 입장료 (미끄럼틀은 별 1개)
+  const go = page.getByRole('button', { name: /출발/ });
+  await expect(go).toHaveAttribute('data-fee', '1');
+  await go.click();
+  await expect(go).toBeDisabled();
   expect(await stars(page)).toBe(2);
-  await page.getByRole('button', { name: /출발/ }).click();
-  await expect(page.getByRole('button', { name: /출발/ })).toBeDisabled();
   await page.getByRole('button', { name: '뒤로' }).click();
   await expect(page.locator('[data-ride=slide]')).toContainText('타러 가기!');
   await page.locator('[data-ride=swing]').click();
-  await pay.click();
+  await pay.click(); // 별 5개가 없으면 넣지 못한다
   expect(await stars(page)).toBe(2);
   await noOverflow(page);
+});
+
+test('놀이공원: 값을 낮추기 전에 넣어 둔 별은 그대로 세고, 입장료가 모자라면 출발하지 않는다', async ({ page }) => {
+  // 회전목마에 별 15개를 넣어 둔 예전 기록(그때는 40개) → 이제 다 지은 것. 대관람차는 입장료가 2개
+  await openWith(page, { stars: 1, park: { carousel: 15, ferris: 80 } });
+  await visit(page, 'park');
+  await expect(page.locator('[data-ride=carousel]')).toContainText('타러 가기!');
+  await page.locator('[data-ride=ferris]').click();
+  const go = page.getByRole('button', { name: /출발/ });
+  await expect(go).toHaveAttribute('data-fee', '2');
+  await go.click();
+  await expect(go).toBeEnabled();
+  expect(await stars(page)).toBe(1);
+  await page.getByRole('button', { name: '뒤로' }).click();
+  await page.locator('[data-ride=carousel]').click();
+  await go.click();
+  await expect(go).toBeDisabled();
+  expect(await stars(page)).toBe(0);
 });

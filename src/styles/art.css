@@ -5,7 +5,7 @@
 
 /* ----- 그림 고르기 ----- */
 .art-groups { display: flex; gap: 12px; padding: 6px 4px 14px; margin: 0 -4px 4px; }
-.art-group { flex: none; display: grid; justify-items: center; gap: 2px; width: 150px; padding: 8px 8px 8px; border-radius: 26px; background: var(--card); box-shadow: 0 5px 0 #e2d6fb; transition: transform .15s var(--spring); }
+.art-group { flex: none; display: grid; justify-items: center; gap: 2px; width: 136px; padding: 8px 8px 8px; border-radius: 26px; background: var(--card); box-shadow: 0 5px 0 #e2d6fb; transition: transform .15s var(--spring); }
 .art-group-pic { display: block; width: 100%; border-radius: 18px; overflow: hidden; background: #fffdf8; box-shadow: inset 0 0 0 2px #f1eafc; }
 .art-group-pic svg { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
 .art-group b { font-weight: 400; font-size: 20px; line-height: 1.2; white-space: nowrap; }
@@ -49,6 +49,10 @@
 .art .art-sw.big.hint { animation: art-hint .7s var(--ease) 3; }
 .art .art-sw.big.done:not(.on) { opacity: .6; }
 .art .art-check { position: absolute; top: -4px; right: -4px; width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: #fff; font-size: 22px; line-height: 34px; text-align: center; box-shadow: 0 2px 0 var(--mint-d); }
+/* 숫자가 7~8까지 있는 그림(일곱 색 무지개): 단추를 조금 줄여 세 줄에 넣는다 */
+.art .art-palette.nums.many { grid-template-columns: repeat(3, 88px); gap: 12px 8px; }
+.art .art-palette.nums.many .art-sw.big { width: 88px; height: 88px; }
+.art .art-palette.nums.many .art-sw.big b { width: 48px; height: 48px; font-size: 32px; line-height: 48px; }
 @keyframes art-hint { 50% { transform: scale(1.18); box-shadow: inset 0 -6px 0 rgba(60, 20, 90, .16), 0 0 0 4px #fff, 0 0 0 12px var(--sun); } }
 
 .art .art-tools { display: flex; gap: 10px; justify-content: center; }
@@ -92,8 +96,12 @@
   .art .art-palette { grid-template-columns: repeat(8, 64px); }
   .art .art-palette.nums { grid-template-columns: repeat(6, 96px); gap: 10px; }
   .art .art-sw.big { width: 96px; height: 96px; }
+  .art .art-palette.nums.many { grid-template-columns: repeat(8, 76px); gap: 8px; }
+  .art .art-palette.nums.many .art-sw.big { width: 76px; height: 76px; }
+  .art .art-palette.nums.many .art-sw.big b { width: 44px; height: 44px; font-size: 30px; line-height: 44px; }
 }
 @media (orientation: portrait) and (max-width: 700px), (max-width: 620px) {
   .art .art-palette { grid-template-columns: repeat(auto-fill, 64px); justify-content: center; }
   .art .art-palette.nums { grid-template-columns: repeat(auto-fill, 96px); justify-content: center; }
+  .art .art-palette.nums.many { grid-template-columns: repeat(auto-fill, 76px); justify-content: center; }
 }

@@ -362,7 +362,7 @@ function Coloring({ page, fresh, onBack }: { page: ArtPage; fresh: boolean; onBa
               })}
             </div>
           ) : (
-            <div class="art-palette nums" role="group" aria-label="숫자 색깔">
+            <div class={`art-palette nums ${page.key.length > 6 ? 'many' : ''}`} role="group" aria-label="숫자 색깔">
               {page.key.map((id, i) => {
                 const n = i + 1, c = paintById(id)!, done = !left(n, colors);
                 return (

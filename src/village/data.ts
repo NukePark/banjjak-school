@@ -214,18 +214,21 @@ const TROPHIES: RoomItem[] = STICKER_PAGES.map((p) => ({ id: trophyId(p.id), nam
 
 /* ================= 놀이공원 ================= */
 
-export interface Ride { id: string; name: string; cost: number; pic: string; seats: number }
+/** cost = 짓는 데 드는 별(다섯 개씩 넣는다), fee = 한 번 탈 때마다 내는 별(입장료) */
+export interface Ride { id: string; name: string; cost: number; fee: number; pic: string; seats: number }
+// 2026-12-25 부모 요청: 짓는 값을 크게 낮추고(모두 610 → 200), 대신 탈 때마다 별 1~2개를 낸다(별이 계속 쓰인다).
+// 값을 낮추기 전에 넣어 둔 별은 그대로 센다(새 값을 넘으면 다 지은 것).
 export const RIDES: Ride[] = [
-  { id: 'slide', name: '미끄럼틀', cost: 20, pic: 'slide', seats: 3 },
-  { id: 'swing', name: '그네', cost: 20, pic: 'd-swing', seats: 2 },
-  { id: 'carousel', name: '회전목마', cost: 40, pic: 'carouselhorse', seats: 5 },
-  { id: 'train', name: '꼬마 기차', cost: 40, pic: 'train', seats: 4 },
-  { id: 'balloon', name: '열기구', cost: 50, pic: 'd-hotair', seats: 2 },
-  { id: 'ship', name: '흔들 배', cost: 60, pic: 'sailboat', seats: 4 },
-  { id: 'ferris', name: '대관람차', cost: 80, pic: 'ferris', seats: 8 },
-  { id: 'rocket', name: '우주 로켓', cost: 80, pic: 'rocket', seats: 1 },
-  { id: 'coaster', name: '롤러코스터', cost: 100, pic: 'rollercoaster', seats: 4 },
-  { id: 'fireworks', name: '불꽃놀이', cost: 120, pic: 'fireworks', seats: 5 },
+  { id: 'slide', name: '미끄럼틀', cost: 10, fee: 1, pic: 'slide', seats: 3 },
+  { id: 'swing', name: '그네', cost: 10, fee: 1, pic: 'd-swing', seats: 2 },
+  { id: 'carousel', name: '회전목마', cost: 15, fee: 1, pic: 'carouselhorse', seats: 5 },
+  { id: 'train', name: '꼬마 기차', cost: 15, fee: 1, pic: 'train', seats: 4 },
+  { id: 'balloon', name: '열기구', cost: 20, fee: 1, pic: 'd-hotair', seats: 2 },
+  { id: 'ship', name: '흔들 배', cost: 20, fee: 1, pic: 'sailboat', seats: 4 },
+  { id: 'ferris', name: '대관람차', cost: 25, fee: 2, pic: 'ferris', seats: 8 },
+  { id: 'rocket', name: '우주 로켓', cost: 25, fee: 2, pic: 'rocket', seats: 1 },
+  { id: 'coaster', name: '롤러코스터', cost: 30, fee: 2, pic: 'rollercoaster', seats: 4 },
+  { id: 'fireworks', name: '불꽃놀이', cost: 30, fee: 2, pic: 'fireworks', seats: 5 },
 ];
 export const rideById = (id: string) => RIDES.find((r) => r.id === id) ?? RIDES[0];
 /** 한 번에 넣는 별 */

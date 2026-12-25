@@ -1,7 +1,7 @@
 // 색칠 공부 데이터: 색깔·특별 물감·선 그림. 그림은 모두 이 앱을 위해 새로 그린 것(400×300).
 // 그림 한 장 = 칠하는 칸(regions, 앞의 칸 위에 뒤의 칸이 겹쳐 그려진다) + 칠하지 않는 선(ink: 눈·입 등).
-// 칸마다 숫자(1~6)가 있고, key[숫자-1]이 "숫자대로" 놀이에서 그 숫자의 색이다.
-// 그림을 늘리려면 PAGES에 하나 추가 → npm run assets:audio (이름을 읽어 주려면)
+// 칸마다 숫자(1~6, 일곱 색 무지개 그림만 8까지)가 있고, key[숫자-1]이 "숫자대로" 놀이에서 그 숫자의 색이다.
+// 그림을 늘리려면 묶음 파일(art-pages-*.ts)에 한 장 그리고 → 아래 ART_GROUPS의 알맞은 주제에 id를 적고 → npm run assets:audio (이름을 읽어 주려면)
 
 /* ================= 색깔과 물감 ================= */
 
@@ -79,6 +79,13 @@ import { UNICORN_PAGES } from './art-pages-unicorn';
 import { MERMAID_PAGES } from './art-pages-mermaid';
 import { FAIRY_PAGES } from './art-pages-fairy';
 import { FUN_PAGES } from './art-pages-fun';
+import { RAINBOW_PAGES } from './art-pages-rainbow';
+import { ANIMAL_PAGES } from './art-pages-animal';
+import { SEA_PAGES } from './art-pages-sea';
+import { FOOD_PAGES } from './art-pages-food';
+import { RIDE_PAGES } from './art-pages-ride';
+import { FLOWER_PAGES } from './art-pages-flower';
+import { ETC_PAGES } from './art-pages-etc';
 export { ART_W, ART_H, ART_INK, type ArtRegion, type ArtPage } from './art-kit';
 
 /* ----- 그림들 ----- */
@@ -388,17 +395,35 @@ const unicorn: ArtPage = {
     + smile(206, 242, 10, 7) + line('M194 44L220 52M188 70L226 78') + line('M149 68L154 92M263 68L258 92'),
 };
 
+/** 그린 그림 전부 (어느 파일에 그렸든). 주제는 아래 ART_GROUPS에서 id로 나눈다 */
+const DRAWN: ArtPage[] = [
+  ...RAINBOW_PAGES, ...UNICORN_PAGES, ...MERMAID_PAGES, ...FAIRY_PAGES, ...FUN_PAGES, ...ANIMAL_PAGES, ...SEA_PAGES, ...FOOD_PAGES, ...RIDE_PAGES, ...FLOWER_PAGES, ...ETC_PAGES,
+  butterfly, flower, fish, icecream, strawberry, cat, bunny, rainbow, cake, house, turtle, rocket, tree, balloon, unicorn,
+];
+const pick = (ids: string) => ids.trim().split(/\s+/).map((id) => {
+  const p = DRAWN.find((x) => x.id === id);
+  if (!p) throw new Error('없는 색칠 그림: ' + id);
+  return p;
+});
+
 /**
- * 그림 묶음: 그림 고르기 화면에서 묶음을 먼저 고른다. 아이가 좋아하는 유니콘·인어·요정이 앞.
- * 묶음마다 첫 장은 공짜(처음부터 있다). 그림을 늘리려면 묶음 파일(art-pages-*.ts)에 한 장 추가한다.
+ * 그림 묶음(주제): 그림 고르기 화면에서 주제를 먼저 고른다. 아이가 좋아하는 무지개·유니콘·인어·요정이 앞.
+ * 주제마다 첫 장은 공짜(처음부터 있다)이고 그 첫 장이 주제 단추의 그림이 된다. 나머지는 싼 것부터.
+ * 그림 id는 바꾸지 않는다(칠해 둔 기록·액자가 id로 남아 있다). 주제만 옮기는 것은 괜찮다.
+ * 2026-12-25 부모 요청으로 다시 나눔: "동물과 먹을 것"·"여러 가지"를 주제별로 쪼개고, 인어 묶음에 있던 문어·돌고래 등은 바다 친구로.
  */
 export interface ArtGroup { id: string; name: string; pages: ArtPage[] }
 export const ART_GROUPS: ArtGroup[] = [
-  { id: 'unicorn', name: '유니콘', pages: [...UNICORN_PAGES, unicorn] },
-  { id: 'mermaid', name: '인어', pages: MERMAID_PAGES },
-  { id: 'fairy', name: '요정과 공주', pages: FAIRY_PAGES },
-  { id: 'fun', name: '동물과 먹을 것', pages: FUN_PAGES },
-  { id: 'basic', name: '여러 가지', pages: [butterfly, flower, fish, icecream, strawberry, cat, bunny, rainbow, cake, house, turtle, rocket, tree, balloon] },
+  { id: 'rainbow', name: '무지개', pages: pick('rb1 rb2 rb3 rb4 rb5 rb6 rainbow rb7 rb8 rb9 rb10 rb11 rb12 uni12') },
+  { id: 'unicorn', name: '유니콘', pages: pick('uni1 uni2 uni3 uni4 uni5 uni6 uni7 uni8 uni9 uni11 unicorn') },
+  { id: 'mermaid', name: '인어', pages: pick('mer1 mer2 mer3 mer4 mer5 mer6 mer13 mer7 mer8 mer14 mer15 mer16') },
+  { id: 'fairy', name: '요정과 공주', pages: pick('fay1 fay2 fay3 fay4 fay5 fay6 fay7 fay8 fay9 fay10 fay11 fay12 uni10') },
+  { id: 'animal', name: '동물', pages: pick('fun1 butterfly fun2 fun3 ani1 ani2 cat fun4 fun5 fun6 ani3 ani4 ani5 bunny fun7 fun8 ani6 ani7 ani8 ani9') },
+  { id: 'sea', name: '바다 친구', pages: pick('fish sea1 sea2 sea3 sea4 mer9 mer10 sea5 sea6 turtle mer11 mer12') },
+  { id: 'food', name: '먹을 것', pages: pick('food1 food2 food3 icecream strawberry food4 food5 cake fun9 food6 food7 fun10 food8 food9') },
+  { id: 'ride', name: '탈것', pages: pick('ride1 ride2 ride3 ride4 ride5 fun11 fun12 rocket ride6 balloon') },
+  { id: 'flower', name: '꽃과 나무', pages: pick('flower flo1 flo2 flo3 flo4 flo5 flo6 flo7') },
+  { id: 'etc', name: '여러 가지', pages: pick('etc1 etc2 etc3 etc4 etc5 house tree etc6') },
 ];
 /** 모든 그림 */
 export const ART_PAGES: ArtPage[] = ART_GROUPS.flatMap((g) => g.pages);

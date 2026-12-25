@@ -135,6 +135,8 @@ export const LINES = {
   rideDone: '우와, 완성! 이제 탈 수 있어!',
   rideGo: '출발! 신난다!',
   whee: '야호! 재미있다!',
+  whee2: '우와! 신난다!',
+  whee3: '꺄아! 재미있어!',
   liftoff: '발사!',
   tapSky: '하늘을 콕콕 눌러 봐!',
   // 마음 단계

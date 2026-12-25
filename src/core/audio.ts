@@ -342,6 +342,53 @@ function tone(fs: number[], dur = 0.12, type: OscillatorType = 'sine') {
     o.stop(s + dur * 1.9);
   });
 }
+/**
+ * 놀이 기구를 탈 때 "꺄아~!" 하고 지르는 신난 소리. 아이 셋이 조금씩 다른 높이로, 조금씩 어긋나게 지른다.
+ * k에 따라 모양이 바뀐다: 0 = 확 올라가 길게("꺄아~"), 1 = 쭉 올라가는("위이~!"), 2 = 올라갔다 내려오는("우와아~")
+ */
+function squeal(k = 0) {
+  if (!state.value.settings.sfx) return;
+  if (!micStop) setAudioSession('playback');
+  const ac = ctx();
+  if (!ac) return;
+  const shape = ((k % 3) + 3) % 3;
+  const out = ac.createGain();
+  out.gain.value = 0.3;
+  out.connect(ac.destination);
+  for (let v = 0; v < 3; v++) {
+    const t = ac.currentTime + 0.02 + v * 0.07 + Math.random() * 0.05;
+    const top = [1050, 1200, 920][shape] * [1, 1.19, 0.84][v] * (0.97 + Math.random() * 0.06);
+    const dur = [0.85, 0.7, 1.0][shape] + Math.random() * 0.15;
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), wob = ac.createGain(), g = ac.createGain();
+    o.type = 'sawtooth';
+    const fq = o.frequency;
+    fq.setValueAtTime(top * (shape === 1 ? 0.5 : 0.6), t);
+    if (shape === 0) { fq.exponentialRampToValueAtTime(top, t + 0.1); fq.setValueAtTime(top, t + dur * 0.55); fq.exponentialRampToValueAtTime(top * 0.82, t + dur); }
+    else if (shape === 1) { fq.exponentialRampToValueAtTime(top, t + dur * 0.8); fq.exponentialRampToValueAtTime(top * 0.94, t + dur); }
+    else { fq.exponentialRampToValueAtTime(top, t + dur * 0.35); fq.exponentialRampToValueAtTime(top * 0.55, t + dur); }
+    // 목소리처럼 살짝 떨린다
+    lfo.frequency.value = 6.5 + v * 1.3;
+    wob.gain.setValueAtTime(0, t);
+    wob.gain.linearRampToValueAtTime(top * 0.035, t + 0.3);
+    lfo.connect(wob);
+    wob.connect(fq);
+    // 입 모양 "아": 울림 두 군데만 남긴다 (톱니 소리의 거친 맛을 덜어 낸다)
+    [[1150, 2.2, 1], [2900, 3, 0.4]].forEach(([hz, q, amp]) => {
+      const bp = ac.createBiquadFilter(), a = ac.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = hz; bp.Q.value = q;
+      a.gain.value = amp;
+      o.connect(bp); bp.connect(a); a.connect(g);
+    });
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
+    g.gain.setValueAtTime(0.5, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(out);
+    o.start(t); lfo.start(t);
+    o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  }
+  setTimeout(() => { try { out.disconnect(); } catch { /* 없음 */ } }, 1800);
+}
 export const sfx = {
   ok: () => tone([660, 880, 1320]),
   /** 틀렸을 때: 부드럽게 (강한 "땡" 소리 없음) */
@@ -350,6 +397,8 @@ export const sfx = {
   win: () => tone([523, 659, 784, 1047, 1319], 0.11),
   /** 놀이공원 짓기: 뚝딱뚝딱 */
   hammer: () => tone([320, 480, 320, 480], 0.09, 'triangle'),
+  /** 놀이 기구를 탈 때: "꺄아~!" (k마다 다른 소리) */
+  squeal,
   /** 놀이 기구 출발 가락 */
   tune: () => tone([523, 659, 784, 659, 880, 784, 1047, 784, 880, 1047, 1175, 1319], 0.17),
   /** 불꽃놀이 펑 (매번 다른 높이) */

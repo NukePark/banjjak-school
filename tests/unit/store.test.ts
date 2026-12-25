@@ -52,6 +52,14 @@ describe('친구 마을 데이터', () => {
   it('별을 다섯 개씩 넣으면 놀이 기구 값이 딱 맞는다', () => {
     for (const r of RIDES) expect(r.cost % PAY_STEP, r.id).toBe(0);
   });
+  it('놀이 기구: 짓는 값은 별 30개까지, 탈 때마다 내는 입장료는 별 1~2개', () => {
+    for (const r of RIDES) {
+      expect(r.cost, r.id).toBeGreaterThanOrEqual(10);
+      expect(r.cost, r.id).toBeLessThanOrEqual(30);
+      expect([1, 2], r.id).toContain(r.fee);
+    }
+    expect([...RIDES].sort((a, b) => a.cost - b.cost || a.fee - b.fee).map((r) => r.id)).toEqual(RIDES.map((r) => r.id)); // 싼 것부터
+  });
   it('마음 단계', () => {
     expect([0, 4, 5, 15, 274, 275, 999].map(heartLevel)).toEqual([0, 0, 1, 2, 9, 10, 10]);
   });
