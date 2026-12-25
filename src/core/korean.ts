@@ -18,8 +18,8 @@ export function ro(w: string): string {
   return w + (c >= 0 && c < HANGUL_END && c % 28 > 0 && c % 28 !== 8 ? '으로' : '로');
 }
 
-/** 아이를 부르는 말: 하늘 → 하늘아, 지우 → 지우야 */
-export const callName = (name: string) => josa(name || '친구', '아', '야');
+/** 아이를 부르는 말: 하늘 → 하늘아, 지우 → 지우야, Emma → Emma */
+export const callName = (name: string) => (/[a-z]$/i.test(name) ? name : josa(name || '친구', '아', '야'));
 
 const D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
 /** 한자어 수: 36 → 삼십육 */

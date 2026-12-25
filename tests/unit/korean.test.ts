@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sino, native, counter, josa, callName, heardNumber, soundsLike, ro } from '../../src/core/korean';
 import { fruitPrompt, ingredientPrompt, starsCollected } from '../../src/content/lines';
-import { CALL_NAMES, knownName } from '../../src/content/names';
+import { CALL_NAMES, knownEnglishName, knownName } from '../../src/content/names';
 
 describe('숫자 읽기', () => {
   it('한자어', () => {
@@ -40,6 +40,13 @@ describe('이름 부르기', () => {
     expect(knownName('김하늘')).toBe('하늘');
     expect(knownName('뷁뷁')).toBe(null);
     expect(CALL_NAMES.length).toBeGreaterThan(500);
+  });
+  it('영어 이름은 성을 떼고 부르고, 야·아를 붙이지 않는다', () => {
+    expect(knownEnglishName('Emma')).toBe('Emma');
+    expect(knownEnglishName('emma Kim ')).toBe('Emma');
+    expect(knownEnglishName('하늘')).toBe(null);
+    expect(knownEnglishName('')).toBe(null);
+    expect(callName('Emma')).toBe('Emma');
   });
 });
 

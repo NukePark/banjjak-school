@@ -9,8 +9,8 @@ import { ALPHABET, ENGLISH_WORDS } from './english';
 import { letterSpeech, symSpeech } from './sym';
 import { CHARACTERS, charGreeting } from '../characters';
 import { FOODS } from '../characters/items';
-import { CALL_NAMES } from './names';
-import { nameCallText, growMore, GROW_RANGE, ingredientPrompt } from './lines';
+import { CALL_NAMES, EN_NAMES } from './names';
+import { nameCallText, nameCallTextEn, growMore, GROW_RANGE, ingredientPrompt } from './lines';
 import { ALL_ROOM_ITEMS, PET_ITEMS, FLOORS, FRIEND_GIFT_NAMES, ingredientById, INGREDIENTS, RECIPES, RIDES, SEEDS, STICKER_PAGES, WALLS } from '../village/data';
 import { farmNames } from '../village/farm-data';
 import { INSTRUMENTS, SONGS } from '../village/music-data';
@@ -56,5 +56,6 @@ export function speechCatalog(): CatalogEntry[] {
   [...ART_PAGES, ...ALL_PAINTS].forEach((x) => { vill(x.name); vill(x.en, 'en'); }); // 색칠 공부 그림·색깔·물감 이름
   ART_GROUPS.forEach((g) => vill(g.name)); // 그림 묶음 이름
   CALL_NAMES.forEach((n) => add('name', nameCallText(n)));
+  EN_NAMES.forEach((n) => add('name', nameCallTextEn(n), 'en'));
   return [...out.values()];
 }

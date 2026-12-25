@@ -165,8 +165,8 @@ function Settings() {
 
   return (
     <>
-      <label>부르는 이름 (예: 지우)
-        <input class="inp" value={s.profile.name} maxLength={8} onInput={(e) => set((st) => (st.profile.name = e.currentTarget.value.trim()))} />
+      <label>부르는 이름 (예: 지우, Emma)
+        <input class="inp" value={s.profile.name} maxLength={16} onInput={(e) => set((st) => (st.profile.name = e.currentTarget.value.trimStart()))} />
       </label>
       {s.profile.name && s.settings.voice === 'clips' && !canCallName(s.profile.name) && (
         <p class="note">이 이름은 앱 목소리에 아직 없어서, 목소리가 섞이지 않게 이름은 부르지 않아요. (화면에는 나와요)</p>
@@ -192,6 +192,7 @@ function Settings() {
           <option value="device">이 기기의 목소리</option>
         </select>
       </label>
+      <p class="note">앱에 들어 있는 목소리는 사람이 녹음한 것이 아니라 AI(Supertonic 3)가 만든 소리예요.</p>
       <label>말 빠르기
         <input type="range" min="0.6" max="1.2" step="0.05" value={s.settings.rate} onInput={(e) => set((st) => (st.settings.rate = +e.currentTarget.value))} />
       </label>

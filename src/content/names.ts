@@ -12,10 +12,23 @@ const RAW = `
 자윤 재경 재나 재민 재범 재빈 재서 재성 재아 재연 재영 재우 재욱 재원 재윤 재율 재은 재이 재인 재준 재진 재하 재혁 재현 재형 재호 재훈 재희 정민 정빈 정서 정아 정연 정완 정우 정욱 정원 정윤 정은 정인 정현 정호 정후 정훈 제나 제니 제아 제윤 제이 제인 제하 제현 조안 조은 조이 주하 주민 주빈 주성 주아 주안 주연 주영 주예 주온 주완 주원 주윤 주은 주이 주찬 주혁 주현 주형 주호 주환 주희 준기 준상 준서 준성 준수 준아 준영 준우 준원 준이 준재 준하 준혁 준현 준형 준호 준환 준후 준희 중원 지강 지건 지나 지담 지민 지빈 지상 지서 지석 지선 지성 지섭 지솔 지수 지승 지아 지안 지애 지언 지연 지영 지예 지오 지온 지완 지용 지우 지욱 지운 지원 지유 지윤 지율 지은 지음 지이 지인 지정 지찬 지창 지태 지하 지한 지혁 지현 지형 지혜 지호 지홍 지환 지효 지후 지훈 지희 진서 진솔 진수 진아 진영 진우 진욱 진원 진유 진주 진혁 진현 진호 진희
 차민 찬 찬서 찬영 찬우 찬유 찬율 찬희 찬혁 찬호 채린 채림 채민 채빈 채아 채연 채영 채온 채우 채운 채원 채유 채윤 채율 채은 채이 채인 채하 채현 채호 채희 초롱 초아 초연 초원 초은 충현 치우 태강 태건 태겸 태경 태규 태랑 태리 태린 태민 태빈 태서 태성 태수 태양 태언 태연 태영 태오 태온 태우 태욱 태웅 태원 태유 태윤 태율 태은 태이 태인 태준 태진 태하 태현 태형 태호 태환 태훈 태희 튼튼 푸름
 하경 하겸 하나 하늘 하니 하담 하도 하라 하람 하랑 하루 하리 하린 하림 하민 하빈 하서 하석 하선 하성 하솔 하슬 하승 하안 하연 하영 하예 하온 하울 하원 하유 하윤 하율 하은 하음 하이 하임 하정 하제 하주 하준 하진 하람 하현 하희 한결 한나 한별 한비 한빈 한빛 한서 한설 한성 한솔 한슬 한아 한얼 한올 한울 한유 한율 한이 한주 한준 한진 해나 해든 해람 해린 해빈 해성 해솔 해수 해아 해온 해원 해윤 해율 해은 해인 해준 해찬 행복 향기 현서 현성 현수 현승 현아 현우 현욱 현율 현이 현재 현정 현주 현준 현지 현진 현호 현빈 혜나 혜린 혜림 혜민 혜빈 혜서 혜성 혜수 혜승 혜연 혜영 혜원 혜윤 혜인 혜정 혜주 혜준 혜지 혜진 호연 호영 호윤 호준 호진 환희 효린 효림 효민 효빈 효서 효성 효은 효인 효재 효정 효주 효준 효진 희망 희서 희선 희수 희연 희영 희우 희원 희윤 희재 희정 희주 희준 희진 힘찬
+근영 근우 근호 근희 상근 성근 태근 형근
 친구
 `;
 export const CALL_NAMES: string[] = [...new Set(RAW.trim().split(/\s+/))];
 const known = new Set(CALL_NAMES);
+
+/** 영어 이름 ("Emma,") */
+export const EN_NAMES: string[] = `
+Alex Alice Amy Andy Anna Ben Bella Chloe Chris Claire Daniel David Ella Ellie Emily Emma Eric Eva Grace Hannah Henry Irene Jack James
+Jane Jason Jay Jayden Jenny Joy Julia Kate Kevin Leo Lily Lucas Lucy Mia Noah Olivia Oliver Rachel Ryan Sarah Sophia Sophie Stella Thomas Tony Zoe
+`.trim().split(/\s+/);
+
+/** 앱 목소리로 부를 수 있는 영어 이름 (성을 붙여 넣었으면 앞의 이름만: "Emma Kim" → Emma). 없으면 null */
+export function knownEnglishName(name: string): string | null {
+  const first = name.trim().split(/\s+/)[0].toLowerCase();
+  return EN_NAMES.find((n) => n.toLowerCase() === first) ?? null;
+}
 
 /** 앱 목소리로 부를 수 있는 이름 (성을 붙여 넣었으면 이름만). 없으면 null */
 export function knownName(name: string): string | null {

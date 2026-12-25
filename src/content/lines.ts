@@ -258,6 +258,8 @@ export const FRUIT_RANGE = 20;
 
 /** 아이 부르기: "하늘아," */
 export const nameCallText = (name: string) => `${callName(name)},`;
+/** 영어 이름 부르기: "Emma," */
+export const nameCallTextEn = (name: string) => `${name},`;
 
 /** 정원: "놀이를 두 번 더 하면 다 자라!" (1~5) */
 export const growMore = (n: number) => `놀이를 ${counter(n)} 번 더 하면 다 자라!`;

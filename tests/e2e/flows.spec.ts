@@ -170,6 +170,21 @@ test('부모 설정: 이름 바꾸기가 바로 반영된다', async ({ page }) 
   await expect(page.locator('header h1')).toHaveText('지우의 반짝 학교');
 });
 
+test('영어 이름을 성까지 한 글자씩 쳐 넣어도 앱 목소리로 이름을 부른다', async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { __said: string[] }).__said = []; });
+  await setup(page);
+  await openSettings(page);
+  const box = page.getByLabel(/부르는 이름/);
+  await box.fill('');
+  await box.pressSequentially('Emma Kim');
+  await expect(box).toHaveValue('Emma Kim');
+  await expect(page.getByText('이 이름은 앱 목소리에 아직 없어서')).toHaveCount(0);
+  await page.getByRole('button', { name: '목소리 시험' }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said.at(-1))).toMatch(/^Emma, \| /);
+  await page.getByRole('button', { name: '닫기' }).last().click();
+  await expect(page.locator('.hello')).toHaveText('Emma Kim, 오늘은 뭐 할까?');
+});
+
 test('읽어 주는 소리가 음성 묶음에서 재생된다 (기기 목소리로 넘어가지 않음)', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __played: string[]; __synth: string[] };

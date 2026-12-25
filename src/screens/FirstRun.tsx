@@ -19,8 +19,8 @@ export function FirstRun() {
         <span class="logo-star"><StarIcon size={96} /></span>
         <h2>반짝 학교에 어서 와요</h2>
         <p class="sub">부모님이 먼저 설정해 주세요. 이름은 이 기기 안에만 저장되고 어디로도 보내지 않아요.</p>
-        <label>아이를 부를 이름 (예: 지우)
-          <input class="inp" value={name} maxLength={8} onInput={(e) => setName(e.currentTarget.value)} />
+        <label>아이를 부를 이름 (예: 지우, Emma)
+          <input class="inp" value={name} maxLength={16} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
         <label>이름 쓰기 연습 글자 (성까지 쓰려면 성 포함, 비워 두면 부르는 이름)
           <input class="inp" value={writeName} maxLength={4} onInput={(e) => setWriteName(e.currentTarget.value)} />

@@ -342,7 +342,7 @@ export function recordAnswer(itemKey: string | undefined, ok: boolean) {
   });
 }
 
-export const childName = () => state.value.profile.name || '친구';
+export const childName = () => state.value.profile.name.trim() || '친구';
 
 /* ---------- 기록 내보내기 / 가져오기 ---------- */
 

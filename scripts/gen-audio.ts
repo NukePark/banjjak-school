@@ -1,15 +1,17 @@
 // 음성 파일 만들기: src/content/catalog.ts 의 문장 → assets/audio/<id>.mp3 + src/content/audio-manifest.json
 // (앱에는 빌드할 때 scripts/pack-assets.ts 가 묶음 파일로 합쳐 넣는다)
-// 실행: npm run assets:audio   (윈도우 기본 목소리 사용. 이미 있는 파일은 건너뜀. 전부 새로 만들려면 --all)
-// 목소리를 바꾸려면 scripts/tts-windows.ps1 대신 다른 생성기를 붙이고 --all 로 다시 만들면 된다.
+// 실행: npm run assets:audio   (이미 있는 mp3는 건너뜀. 전부 새로 만들려면 --all)
+// 목소리: Supertonic 3 (scripts/tts-supertonic.py, uv 필요). 만든 wav는 .cache/wav 에 남아, 멈췄다 다시 해도 이어서 한다.
+// 이상하게 들리는 말은 scripts/voice-fixes.json 에 적고(읽을 글 say · 씨앗 seed · 빠르기 speed · 쉼표 뒤만 쓰기 cut) --all 로 다시 돌리면 그 말만 새로 만든다.
 // 문장마다 소리 크기가 달라지지 않게, 만든 뒤 모두 같은 크기(LOUDNESS)로 맞춘다.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Mp3Encoder } from '@breezystack/lamejs';
 import { speechCatalog } from '../src/content/catalog';
-import { clipId } from '../src/core/hash';
+import { clipId, fnv1a } from '../src/core/hash';
+import fixes from './voice-fixes.json' with { type: 'json' };
 
 const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, 'assets/audio');
@@ -18,21 +20,16 @@ const manifestPath = path.join(root, 'src/content/audio-manifest.json');
 
 /** 맞출 소리 크기(dB)와 가장 큰 소리의 한계 */
 const LOUDNESS = -17, CEILING = 0.86;
-/** 동시에 돌릴 개수 */
-const WORKERS = 5;
+/** 동시에 돌릴 개수 (하나가 CPU 3개를 쓴다) */
+const WORKERS = 3;
+/** 목소리와 빠르기 */
+const VOICE = { voice: 'F2', speed: 0.95, steps: 12, seed: 1 };
+/** 이름은 조금 천천히 또렷하게 */
+const NAME_VOICE = { ...VOICE, speed: 0.88, seed: 3 };
+type Fix = { say?: string; seed?: number; speed?: number; cut?: boolean };
 
-type Job = { id: string; lang: string; text: string };
-
-const jobsArg = process.argv.indexOf('--jobs');
-if (jobsArg > 0) runJobs(process.argv[jobsArg + 1]);
-else await main();
-
-/** 한 묶음: 윈도우 목소리로 wav를 만들고 mp3로 바꾼다 (자식 프로세스에서) */
-function runJobs(file: string) {
-  const jobs: Job[] = JSON.parse(fs.readFileSync(file, 'utf8'));
-  execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'scripts/tts-windows.ps1'), '-Jobs', file, '-OutDir', wavDir], { stdio: 'ignore' });
-  for (const e of jobs) fs.writeFileSync(path.join(outDir, e.id + '.mp3'), toMp3(fs.readFileSync(path.join(wavDir, e.id + '.wav'))));
-}
+const python = (...args: string[]) =>
+  promisify(execFile)('uv', ['run', '--quiet', 'scripts/tts-supertonic.py', path.join(root, '.cache/supertonic'), ...args], { cwd: root, maxBuffer: 1 << 26 });
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
@@ -47,13 +44,26 @@ async function main() {
   const todo = entries.filter((e) => all || !fs.existsSync(path.join(outDir, e.id + '.mp3')));
   console.log(`문장 ${entries.length}개, 새로 만들 것 ${todo.length}개`);
 
-  const k = Math.min(WORKERS, Math.ceil(todo.length / 20));
-  await Promise.all(Array.from({ length: k }, async (_, w) => {
-    const file = path.join(root, `.cache/tts-jobs-${w}.json`);
-    fs.writeFileSync(file, JSON.stringify(todo.filter((_, i) => i % k === w).map(({ id, lang, text }) => ({ id, lang, text }))));
-    await promisify(execFile)(process.execPath, ['--import', 'tsx', path.join(root, 'scripts/gen-audio.ts'), '--jobs', file], { cwd: root });
-    fs.unlinkSync(file);
-  }));
+  // wav 이름에 만드는 조건을 넣어, 조건이 바뀐 것만 새로 만든다
+  const jobs = todo.map(({ id, lang, text, group }) => {
+    const base = group === 'name' ? NAME_VOICE : VOICE;
+    const fix = (fixes as Record<string, Fix>)[`${lang}|${text}`] ?? {};
+    const how = { ...base, speed: fix.speed ?? base.speed, seed: fix.seed ?? base.seed, text: fix.say ?? text, lang, ...(fix.cut && { cut: true }) };
+    return { ...how, id, out: path.join(wavDir, `${id}-${fnv1a(JSON.stringify(how))}.wav`) };
+  });
+  const need = jobs.filter((j) => !fs.existsSync(j.out));
+  console.log(`목소리로 읽을 것 ${need.length}개`);
+  if (need.length) {
+    await python(); // 모델 준비
+    const k = Math.min(WORKERS, Math.ceil(need.length / 20));
+    await Promise.all(Array.from({ length: k }, async (_, w) => {
+      const file = path.join(root, `.cache/tts-jobs-${w}.json`);
+      fs.writeFileSync(file, JSON.stringify(need.filter((_, i) => i % k === w)));
+      await python(file);
+      fs.unlinkSync(file);
+    }));
+  }
+  for (const j of jobs) fs.writeFileSync(path.join(outDir, j.id + '.mp3'), toMp3(fs.readFileSync(j.out)));
 
   // 목록에 없는 옛 파일 지우기
   for (const f of fs.readdirSync(outDir)) {
@@ -61,10 +71,12 @@ async function main() {
   }
   const clips: Record<string, string> = {};
   for (const e of [...entries].sort((a, b) => (a.id < b.id ? -1 : 1))) clips[e.id] = e.group;
-  fs.writeFileSync(manifestPath, JSON.stringify({ voice: 'windows-heami-zira', clips }) + '\n');
+  fs.writeFileSync(manifestPath, JSON.stringify({ voice: 'supertonic-3-F2', clips }) + '\n');
   const bytes = fs.readdirSync(outDir).reduce((s, f) => s + fs.statSync(path.join(outDir, f)).size, 0);
   console.log(`완료: ${ids.size}개, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
+
+await main();
 
 /** wav(16bit mono) → 앞뒤 조용한 부분 자르기 → 소리 크기 맞추기 → mp3 */
 function toMp3(buf: Buffer): Buffer {
