@@ -2,6 +2,7 @@
 //  ① 아래·옆에 더 있을 때 화살표가 보인다  ② 방 물건이 손가락을 바로 따라온다
 //  ③ 나중에 놓거나 옮긴 물건이 앞에 온다  ④ 짝꿍 글자: 화면의 글과 읽어 주는 말이 같다
 import { expect, test, type Page } from '@playwright/test';
+import { passMeet } from './solve';
 
 const ALL = ['mermaid', 'unicorn', 'snow', 'star', 'bunny', 'dragon', 'cat', 'flower', 'cloud', 'penguin', 'whale', 'squirrel'];
 
@@ -226,6 +227,7 @@ test('짝꿍 글자: 화면의 글(큰 글자/작은 글자)과 읽어 주는 �
   const saidPairs = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said.filter((s) => s.includes('짝꿍')));
   for (let round = 0; round < 6 && seen.size < 2; round++) {
     await page.locator('.act', { hasText: '큰 글자 작은 글자' }).click();
+    await passMeet(page);
     for (let q = 0; q < 5; q++) {
       const stage = page.locator(`.stage[data-q="${q}"]`);
       await expect(stage).toBeVisible({ timeout: 15_000 });
@@ -238,7 +240,7 @@ test('짝꿍 글자: 화면의 글(큰 글자/작은 글자)과 읽어 주는 �
       const said = (await saidPairs()).pop();
       expect(said, text).toContain(big ? '큰 글자' : '작은 글자');
       expect(said, text).not.toContain(big ? '작은 글자' : '큰 글자');
-      await stage.locator('[data-answer]').click();
+      await stage.locator('[data-answer]').click({ timeout: 15_000 });
     }
     await expect(page.locator('.endbox')).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: /다른 놀이/ }).click();

@@ -4,10 +4,10 @@ import { say, sfx } from '../../core/audio';
 import { randInt, shuffle } from '../../core/random';
 import { LINES } from '../../content/lines';
 import type { Sym, SymLevel } from '../../content/sym';
-import { Prompt, Round, praise, useChoice, type Done } from '../../play/kit';
+import { Prompt, praise, useChoice, type Done } from '../../play/kit';
 import { startDrag } from '../../ui/drag';
 import { Engine } from '../num/sequence';
-import { others, roundProps, symsFor, type SymProps } from './common';
+import { others, SymRound, symsFor, type SymProps } from './common';
 
 /* ---------- 모두 찾기 ---------- */
 
@@ -75,7 +75,7 @@ function HuntQ({ s, lv, done }: { s: Sym; lv: SymLevel; done: Done }) {
 }
 
 export function SymHunt(p: SymProps) {
-  return <Round {...roundProps(p)} qs={symsFor(p.lv, p.count)} itemKey={(s) => s.key} render={(s, done) => <HuntQ s={s} lv={p.lv} done={done} />} />;
+  return <SymRound p={p} qs={symsFor(p.lv, p.count)} symOf={(s) => s} itemKey={(s) => s.key} render={(s, done) => <HuntQ s={s} lv={p.lv} done={done} />} />;
 }
 
 /* ---------- 순서 기차 ---------- */
@@ -92,17 +92,19 @@ function makeOrder(lv: SymLevel, s: Sym): OrderQData {
   const seq = order.slice(start, start + len);
   const wrong = shuffle(order.filter((x) => !seq.includes(x))).slice(0, 2);
   const more = shuffle(lv.pool.filter((x) => !seq.includes(x) && !wrong.includes(x))).slice(0, 2 - wrong.length);
-  return { seq, blank: at - start, opts: shuffle([s, ...wrong, ...more]) };
+  return { seq, blank: at - start, opts: [s, ...wrong, ...more] };
 }
 
 function OrderQ({ q, done }: { q: OrderQData; done: Done }) {
   const [placed, setPlaced] = useState(false);
   const [go, setGo] = useState(false);
   const ans = q.seq[q.blank];
+  // 다시 나온 문제에서 자리로 맞히지 않게, 보기는 낼 때마다 섞는다
+  const [opts] = useState(() => shuffle(q.opts));
   const speak = () => say(LINES.missingLetter);
-  const { marks, pickAt } = useChoice({
-    values: q.opts.map((o) => o.text), answer: ans.text, done, speak, after: ans.say,
-    reveal: () => say(...q.seq.flatMap((x) => x.say)),
+  const { marks, pickAt, cls, target } = useChoice({
+    values: opts.map((o) => o.text), answer: ans.text, done, speak, after: ans.say,
+    teachSay: (k) => [...opts[k].say, ...q.seq.flatMap((x) => x.say)],
     onRight: () => { setPlaced(true); setTimeout(() => setGo(true), 500); },
   });
   return (
@@ -122,9 +124,9 @@ function OrderQ({ q, done }: { q: OrderQData; done: Done }) {
         <Engine />
       </div>
       <div class="sub">글자 카드를 빈 칸으로 끌어 오거나 눌러 봐</div>
-      <div class="choices">
-        {q.opts.map((v, k) => (
-          <button key={k} class={`ch lt numcard ${marks[k] ?? ''}`} data-answer={v.text === ans.text ? '1' : undefined}
+      <div class={`choices ${cls}`}>
+        {opts.map((v, k) => (
+          <button key={k} class={`ch lt numcard ${marks[k] ?? ''}`} data-answer={target(k)}
             style={placed && v.text === ans.text ? 'visibility:hidden' : ''}
             onPointerDown={(e) => startDrag(e as unknown as PointerEvent, { onTap: () => pickAt(k), onDrop: (t) => t && pickAt(k) })}>
             {v.text}
@@ -137,5 +139,5 @@ function OrderQ({ q, done }: { q: OrderQData; done: Done }) {
 
 export function SymOrder(p: SymProps) {
   const qs = symsFor(p.lv, p.count).map((s) => makeOrder(p.lv, s));
-  return <Round {...roundProps(p)} qs={qs} itemKey={(q) => q.seq[q.blank].key} render={(q, done) => <OrderQ q={q} done={done} />} />;
+  return <SymRound p={p} qs={qs} symOf={(q) => q.seq[q.blank]} itemKey={(q) => q.seq[q.blank].key} render={(q, done) => <OrderQ q={q} done={done} />} />;
 }

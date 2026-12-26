@@ -38,10 +38,10 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 ```
 src/
   core/        저장(IndexedDB)·소리·말하기 인식·한국어 도우미·오프라인(서비스 워커)
-  content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳, 한글·영어 단계 sym.ts), 읽어 줄 문장
+  content/     놀이 데이터(숫자 단계, 자모, 낱말, 알파벳, 한글·영어 단계 sym.ts), 글자의 기억 그림(hooks.ts), 읽어 줄 문장
   characters/  캐릭터와 꾸미기 아이템
   games/       세 나라 공통 틀(types·worlds·map), 숫자 놀이(num/), 한글·영어 놀이(sym/). 놀이 등록부: num/index.ts, sym/index.ts
-  play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도, 쓰기판과 획순(writing/)
+  play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도·글자 도감(letterbook.tsx), 쓰기판과 획순(writing/)
   village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, music-data.ts. 색칠 그림은 art-pages.ts(주제별 묶음 목록)와 art-pages-*.ts(그림), 그리는 도구는 art-kit.ts
   screens/     첫 화면, 옷장, 부모 화면(기록·설정), 처음 실행
   ui/          공통 부품: 그림·단추(bits), 아이콘(icons), 효과(fx), 넘기는 칸과 "더 있어요" 화살표(scroll)
@@ -49,6 +49,11 @@ src/
 tests/         단위 테스트(vitest), 화면 테스트(Playwright WebKit)
 scripts/       자료 만드는 스크립트
 ```
+
+## 글자 외우기 규칙과 기억 그림
+
+- 무엇을 몇 개씩 배우고, 언제 외운 것으로 치는지는 `src/core/letters.ts` 한곳에 있다(`tests/unit/letters.test.ts`가 지킨다). 이름을 묻는 놀이(`proof`를 넘긴 놀이)에서만 센다.
+- 글자마다의 기억 그림과 낱말은 `src/content/hooks.ts`. 고친 뒤 `npx tsx scripts/hook-check.ts`로 `.cache/hook-shots/`에 뽑아 보고, 낱말을 바꿨으면 `npm run assets:audio`를 돌린다.
 
 ## 색칠 그림을 늘릴 때
 

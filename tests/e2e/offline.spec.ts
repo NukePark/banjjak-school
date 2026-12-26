@@ -24,7 +24,9 @@ test('인터넷 없이 다시 열어도 동작한다', async ({ page, context, b
   await page.getByRole('button', { name: /한글 나라/ }).click();
   await page.getByRole('button', { name: /놀이 고르기/ }).click();
   await page.getByRole('button', { name: /^배우기/ }).click();
-  // 그림이 실제로 그려졌는지
+  await expect(page.locator('.hookart')).toBeVisible(); // 글자의 기억 그림
+  await page.getByRole('button', { name: '뒤로' }).click();
+  // 낱말 그림이 실제로 그려졌는지
   await expect.poll(() => page.locator('.pic').first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   // 음성 묶음을 오프라인에서 모두 받을 수 있는지
   const groups = [...new Set(Object.values(manifest.clips as Record<string, string>))];

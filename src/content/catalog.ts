@@ -3,7 +3,8 @@
 // 아이 이름은 흔한 이름 목록(names.ts)을 통째로 만들어 두고, 실제 이름은 기기에만 있다.
 import type { Lang } from '../core/hash';
 import { sino, native } from '../core/korean';
-import { LINES, PRAISE, starsCollected, STARS_RANGE, fruitPrompt, FRUIT_RANGE } from './lines';
+import { HOOKS } from './hooks';
+import { hookLine, LINES, PRAISE, starsCollected, STARS_RANGE, fruitPrompt, FRUIT_RANGE } from './lines';
 import { CONSONANTS, VOWELS, FIRST_SOUNDS, KOREAN_WORDS, syllable } from './hangul';
 import { ALPHABET, ENGLISH_WORDS } from './english';
 import { letterSpeech, symSpeech } from './sym';
@@ -43,6 +44,9 @@ export function speechCatalog(): CatalogEntry[] {
   ENGLISH_WORDS.forEach((w) => add('en', w.word, 'en'));
   // 한글·영어 단계에서 나오는 글자·낱말 (낱말 만들기의 글자 블록 포함)
   symSpeech().forEach((e) => add(e.lang === 'en' ? 'en' : 'ko', e.text, e.lang));
+  // 기억 그림: "기린 할 때 기역!" / 영어 낱말(뱀 S처럼 카드 낱말과 다른 것)
+  for (const j of [...CONSONANTS, ...VOWELS]) add('ko', hookLine(HOOKS[j.ch].word, j.name));
+  ALPHABET.forEach((a) => [a.L, a.L.toLowerCase()].forEach((c) => add('en', HOOKS[c].word, 'en')));
   // 친구 마을
   const vill = (t: string, lang: Lang = 'ko') => add('vill', t, lang);
   CHARACTERS.forEach((c) => vill(c.name));

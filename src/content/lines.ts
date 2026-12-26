@@ -176,6 +176,19 @@ export const LINES = {
   nextLevel: '다음 단계로 가 볼까?',
   itIs: '이건',
 
+  // 글자 외우기: 새 글자 만나기, 틀렸을 때 알려 주기, 글자 도감
+  newLetter: '새 글자 친구를 만나 볼까?',
+  tapLetter: '글자를 콕콕 누르면서 따라 말해 봐!',
+  tapIt: '콕 눌러 봐!',
+  thatsIt: '맞아!',
+  whoRight: '이 글자의 이름은 뭘까? 누가 맞게 말하는지 잘 들어 봐!',
+  whatLetter: '이 글자 이름이 뭘까? 크게 말해 보고 동그라미를 눌러!',
+  newCard: '새 글자 카드를 받았어!',
+  letterBook: '글자 도감이야! 글자를 모두 모아 보자!',
+  letterNow: '지금 배우는 글자야!',
+  letterNear: '거의 다 외웠어! 다른 날 또 맞히면 카드가 돼!',
+  letterLater: '아직 못 만난 글자야!',
+
   // 첫 화면: 오늘의 모험, 도장, 다음 목표, 시간 약속
   todayAdventure: '오늘의 모험을 떠나자!',
   stampInfo: '놀이를 하면 날마다 도장을 하나씩 받아!',
@@ -262,6 +275,9 @@ export const FRUIT_RANGE = 20;
 export const nameCallText = (name: string) => `${callName(name)},`;
 /** 영어 이름 부르기: "Emma," */
 export const nameCallTextEn = (name: string) => `${name},`;
+
+/** 글자와 기억 그림 잇기: "기린 할 때 기역!" */
+export const hookLine = (word: string, name: string) => `${word} 할 때 ${name}!`;
 
 /** 정원: "놀이를 두 번 더 하면 다 자라!" (1~5) */
 export const growMore = (n: number) => `놀이를 ${counter(n)} 번 더 하면 다 자라!`;

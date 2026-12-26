@@ -11,6 +11,20 @@ export async function scribble(page: Page) {
   await page.mouse.up();
 }
 
+/** 새 글자 만나기 화면이면: 글자를 세 번씩 누르고 끝까지 넘긴다 */
+export async function passMeet(page: Page) {
+  const meet = page.locator('.stage.meet');
+  for (let g = 0; g < 5 && (await meet.count()); g++) {
+    const ch = await meet.getAttribute('data-meet');
+    for (let k = 1; k <= 3; k++) {
+      await page.locator('.meet-letter').click({ force: true });
+      await expect(page.locator('.meet-taps i.d')).toHaveCount(k);
+    }
+    await meet.getByRole('button', { name: /다음 글자|좋아!/ }).click();
+    await expect(page.locator(`.stage.meet[data-meet="${ch}"]`)).toHaveCount(0);
+  }
+}
+
 /** 지금 화면의 문제 하나를 푼다 */
 export async function solveOne(page: Page) {
   const stage = page.locator('.stage').last();
@@ -95,9 +109,11 @@ export async function solveOne(page: Page) {
   }
   // 고르기 놀이: 정답 표시([data-answer])를 누른다. 여러 번 눌러야 끝나는 놀이(모두 찾기, 콕콕 세기, 글자 요리, 낱말 만들기)는 없어질 때까지
   const q0 = await stage.getAttribute('data-q');
+  // 한글·영어 놀이는 문제를 다 들려준 뒤에야 고를 수 있다 (늦어도 12초)
+  await expect(stage.locator('[data-answer]').first()).toBeAttached({ timeout: 14_000 });
   for (let g = 0; g < 30; g++) {
     const next = page.locator('.stage').last().locator('[data-answer]').first();
-    if (!(await next.count())) { if (g) break; await page.waitForTimeout(150); continue; }
+    if (!(await next.count())) break;
     await next.click({ force: true }).catch(() => {});
     await page.waitForTimeout(140);
     if (await page.locator('.endbox').count()) break;
@@ -108,7 +124,8 @@ export async function solveOne(page: Page) {
 
 /** 끝 화면이 나올 때까지 문제를 푼다 */
 export async function solveGame(page: Page) {
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 14; i++) {
+    await passMeet(page);
     if (await page.locator('.endbox').count()) return;
     if (await page.locator('.advmap').count()) return; // 배우기 카드는 끝나면 바로 지도로
     if (await page.locator('.acts').count()) return; // 놀이 고르기에서 연 카드·ABC 노래는 끝나면 바로 목록으로

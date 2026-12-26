@@ -4,9 +4,9 @@ import { say, type Part } from '../../core/audio';
 import { pick, sample, shuffle } from '../../core/random';
 import { LINES } from '../../content/lines';
 import { LETTER_SYMS, type PicItem, type Sym, type SymLevel } from '../../content/sym';
-import { ChoiceQ, Prompt, Round, useChoice, type Done } from '../../play/kit';
+import { ChoiceQ, Prompt, useChoice, type Done } from '../../play/kit';
 import { Pic } from '../../ui/bits';
-import { choicesFor, Face, picsFor, roundProps, symsFor, wordFor, type SymProps } from './common';
+import { choicesFor, picsFor, SymRound, symsFor, tellBoth, toldFace, wordFor, type SymProps } from './common';
 
 /* ---------- 첫소리 찾기: 그림을 보고 글자 고르기 ---------- */
 
@@ -19,7 +19,7 @@ export function SymFirst(p: SymProps) {
   const koWord = lv.lang === 'ko' && lv.kind === 'word';
   const answerOf = (q: PicItem) => (enWord ? firstLetter(q.word) : q.sym);
   return (
-    <Round {...roundProps(p)} qs={picsFor(lv, p.count)} itemKey={(q) => (lv.kind === 'cons' ? `first:${q.sym.text}` : answerOf(q).key)}
+    <SymRound p={p} qs={picsFor(lv, p.count)} symOf={answerOf} itemKey={(q) => (lv.kind === 'cons' ? `first:${q.sym.text}` : answerOf(q).key)}
       render={(q, done) => {
         const ans = answerOf(q);
         const opts = enWord ? shuffle([ans, ...sample(LETTER_SYMS.filter((l) => l !== ans), 2)]) : choicesFor(lv, ans, 3);
@@ -29,8 +29,8 @@ export function SymFirst(p: SymProps) {
           <ChoiceQ
             prompt={koWord ? '무슨 낱말일까?' : lv.kind === 'cons' ? '무슨 자음으로 시작할까?' : lv.kind === 'vowel' ? '무슨 모음으로 시작할까?' : '무슨 글자로 시작할까?'}
             visual={<><Pic photo id={q.pic} size="lg" alt="" />{!koWord && <div class="word"><span class="hl">{wordFor(lv, q.word).slice(0, ans.text.length)}</span>{q.word.slice(ans.text.length)}</div>}</>}
-            speak={() => say(...ask)} reveal={() => say(...tell)} after={koWord ? ans.say : [...q.wordSay, ...ans.say]}
-            choices={opts.map((x) => ({ v: x.text, label: <span class={`lt face-${Math.min([...x.text].length, 4)}`}>{x.text}</span>, cls: 'lt' }))}
+            speak={() => say(...ask)} teachSay={(k) => [...opts[k].say, ...tell]} after={koWord ? ans.say : [...q.wordSay, ...ans.say]}
+            choices={opts.map((x) => ({ v: x.text, label: <span class={`lt face-${Math.min([...x.text].length, 4)}`}>{x.text}</span>, told: toldFace(x), cls: 'lt' }))}
             answer={ans.text} done={done} />
         );
       }} />
@@ -44,7 +44,7 @@ export function SymPic(p: SymProps) {
   const word = lv.kind === 'word';
   const mine = (s: Sym) => lv.pics.filter((x) => x.sym.text === s.text);
   return (
-    <Round {...roundProps(p)} qs={symsFor(lv, p.count, (s) => mine(s).length > 0)} itemKey={(s) => s.key}
+    <SymRound p={p} qs={symsFor(lv, p.count, (s) => mine(s).length > 0)} symOf={(s) => s} itemKey={(s) => s.key}
       render={(s, done) => {
         const right = pick(mine(s));
         const wrong = sample(lv.pics.filter((x) => x.sym.text !== s.text && x.pic !== right.pic), 2);
@@ -54,7 +54,7 @@ export function SymPic(p: SymProps) {
             prompt={word ? '무슨 그림일까?' : '이 글자로 시작하는 그림은?'}
             visual={<div class={`bigl ${word ? 'wordl' : ''}`}>{s.text}</div>}
             speak={() => say(...s.say, word ? LINES.findPicture : LINES.picStarts)}
-            reveal={() => say(LINES.answerIs, ...right.wordSay)} after={right.wordSay}
+            teachSay={(k) => [...opts[k].wordSay, ...s.say, ...right.wordSay, LINES.hereItIs]} after={right.wordSay}
             choices={opts.map((x) => ({
               v: x.pic, cls: 'pc',
               // 알파벳 단계에서는 그림 아래에 낱말을 적고 첫 글자를 칠해 준다 (영어 낱말을 몰라도 글자 모양으로 찾을 수 있게)
@@ -71,14 +71,14 @@ export function SymPic(p: SymProps) {
 export function SymSame(p: SymProps) {
   const { lv } = p;
   return (
-    <Round {...roundProps(p)} qs={symsFor(lv, p.count)} itemKey={(s) => s.key}
-      render={(s, done) => (
+    <SymRound p={p} qs={symsFor(lv, p.count)} symOf={(s) => s} itemKey={(s) => s.key}
+      render={(s, done) => { const opts = choicesFor(lv, s, 3); return (
         <ChoiceQ prompt="똑같은 글자를 찾아 봐!"
           visual={<div class="bigl">{s.text}</div>}
-          speak={() => say(...s.say, LINES.sameFind)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
-          choices={choicesFor(lv, s, 3).map((x) => ({ v: x.text, label: <span class="lt">{x.text}</span>, cls: 'lt' }))}
+          speak={() => say(...s.say, LINES.sameFind)} teachSay={(k) => tellBoth(opts[k], s)} after={s.say}
+          choices={opts.map((x) => ({ v: x.text, label: <span class="lt">{x.text}</span>, told: toldFace(x), cls: 'lt' }))}
           answer={s.text} done={done} />
-      )} />
+      ); }} />
   );
 }
 
@@ -87,18 +87,19 @@ export function SymSame(p: SymProps) {
 export function SymPairs(p: SymProps) {
   const { lv } = p;
   return (
-    <Round {...roundProps(p)} qs={symsFor(lv, p.count, (s) => !!s.pair)} itemKey={(s) => s.key}
+    <SymRound p={p} qs={symsFor(lv, p.count, (s) => !!s.pair)} symOf={(s) => s} itemKey={(s) => s.key}
       render={(s, done) => {
         // 이 단계의 글자는 작은 글자(text), 짝(pair)은 이미 아는 큰 글자.
         // 큰 글자를 보고 작은 글자 찾기, 가끔은 거꾸로. 화면의 글과 읽어 주는 말은 늘 같은 쪽으로(부모 제보: 글은 "큰 글자", 말은 "작은 글자")
         const toLower = Math.random() < 0.7;
+        const opts = choicesFor(lv, s, 3);
         const show = (x: Sym) => (toLower ? x.text : x.pair ?? x.text);
         const ask = toLower ? { text: '짝꿍 작은 글자는?', line: LINES.pairFind } : { text: '짝꿍 큰 글자는?', line: LINES.pairFindBig };
         return (
           <ChoiceQ prompt={ask.text}
             visual={<div class="bigl">{toLower ? s.pair : s.text}</div>}
-            speak={() => say(...s.say, ask.line)} reveal={() => say(...s.say, LINES.hereItIs)} after={s.say}
-            choices={choicesFor(lv, s, 3).map((x) => ({ v: x.text, label: <span class="lt">{show(x)}</span>, cls: 'lt' }))}
+            speak={() => say(...s.say, ask.line)} teachSay={(k) => tellBoth(opts[k], s)} after={s.say}
+            choices={opts.map((x) => ({ v: x.text, label: <span class="lt">{show(x)}</span>, told: toLower ? toldFace(x) : undefined, cls: 'lt' }))}
             answer={s.text} done={done} />
         );
       }} />
@@ -111,18 +112,19 @@ function ShadowQ({ q, lv, done }: { q: PicItem; lv: SymLevel; done: Done }) {
   const [opts] = useState(() => shuffle([q, ...sample(lv.pics.filter((x) => x.pic !== q.pic), 2)]));
   const [found, setFound] = useState(false);
   const speak = () => say(LINES.whoseShadow);
-  const { marks, pickAt } = useChoice({
+  const { marks, pickAt, cls, told, target } = useChoice({
     values: opts.map((o) => o.pic), answer: q.pic, done, speak, after: q.wordSay,
-    reveal: () => { setFound(true); say(LINES.answerIs, ...q.wordSay); }, onRight: () => setFound(true),
+    teachSay: (k) => [...opts[k].wordSay, LINES.answerIs, ...q.wordSay], onRight: () => setFound(true),
   });
+  const open = found || opts.some((_, k) => told(k) || marks[k] === 'right');
   return (
     <>
       <Prompt speak={speak}>누구의 그림자일까?</Prompt>
-      <div class={`shadow-pic ${found ? 'found' : ''}`}><Pic id={q.pic} size="xl" alt="" /></div>
-      {found && <div class="word">{q.word}</div>}
-      <div class="choices">
+      <div class={`shadow-pic ${open ? 'found' : ''}`}><Pic id={q.pic} size="xl" alt="" /></div>
+      {open && <div class="word">{q.word}</div>}
+      <div class={`choices ${cls}`}>
         {opts.map((o, k) => (
-          <button key={k} class={`ch pc ${marks[k] ?? ''}`} data-answer={o.pic === q.pic ? '1' : undefined} onClick={() => pickAt(k)}><Pic id={o.pic} size="md" alt="" /></button>
+          <button key={k} class={`ch pc ${marks[k] ?? ''}`} data-answer={target(k)} onClick={() => pickAt(k)}><Pic id={o.pic} size="md" alt="" /></button>
         ))}
       </div>
     </>
@@ -135,5 +137,5 @@ export function SymShadow(p: SymProps) {
     const seen = new Set<string>();
     return picsFor(p.lv, p.count * 2).filter((x) => !seen.has(x.pic) && seen.add(x.pic)).slice(0, p.count);
   });
-  return <Round {...roundProps(p)} qs={qs} itemKey={(q) => q.sym.key} render={(q, done) => <ShadowQ q={q} lv={p.lv} done={done} />} />;
+  return <SymRound p={p} qs={qs} symOf={(q) => q.sym} itemKey={(q) => q.sym.key} render={(q, done) => <ShadowQ q={q} lv={p.lv} done={done} />} />;
 }

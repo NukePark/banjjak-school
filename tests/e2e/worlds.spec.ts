@@ -68,9 +68,19 @@ for (const [name, lvKey, lv, min] of [['한글 나라', 'korLv', 1, 9], ['한글
   }
 }
 
-test('보물 상자를 두 번 열면 다음 단계로 가자고 권한다', async ({ page }) => {
+/** 외운 글자 기록 */
+const learned = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, { h: 'oooo', from: '2026-01-01', met: '2026-01-01', got: '2026-01-02' }]));
+
+test('보물 상자를 열었을 때: 글자를 외웠으면 다음 단계로 가자고 하고, 아직이면 권하지 않는다', async ({ page }) => {
   const done = { nodes: ['listen', 'first', 'hunt', 'memory', 'speak', 'keys'], counts: [3, 3, 3, 3, 3, 3], cleared: 6, theme: 'sky', made: 1, rewarded: false };
-  await openWith(page, { korLv: 1, maps: { 'kor-1': done } });
+  // 지도를 두 장 끝냈어도 글자를 못 외웠으면 같은 단계에서 새 지도로
+  await openWith(page, { korLv: 1, maps: { 'kor-1': done }, letters: learned(['vow:ㅏ', 'vow:ㅓ', 'vow:ㅗ']) });
+  await page.getByRole('button', { name: /한글 나라/ }).click();
+  await expect(page.getByText('보물을 찾았어!')).toBeVisible();
+  await expect(page.getByRole('button', { name: /새 지도로/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /2단계로 가기/ })).toHaveCount(0);
+  // 다섯 글자 가운데 넷을 외웠으면 다음 단계로
+  await openWith(page, { korLv: 1, maps: { 'kor-1': done }, letters: learned(['vow:ㅏ', 'vow:ㅓ', 'vow:ㅗ', 'vow:ㅜ']) });
   await page.getByRole('button', { name: /한글 나라/ }).click();
   await expect(page.getByText('보물을 찾았어!')).toBeVisible();
   await page.getByRole('button', { name: /2단계로 가기/ }).click();

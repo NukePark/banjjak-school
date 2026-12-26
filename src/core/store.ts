@@ -54,6 +54,8 @@ export interface State {
   hearts: Record<string, number>;
   /** 문제 단위 기록: 'num:36', 'cons:ㄱ', 'en:A' → 맞힘/틀림 (맞춤 출제·부모 화면용) */
   stats: Record<string, { ok: number; miss: number; last: number }>;
+  /** 글자 외우기 기록: 'cons:ㄱ', 'vow:ㅏ', 'en:A', 'enl:a' (core/letters.ts) */
+  letters: Record<string, LetterRec>;
   /** 날짜별 기록 */
   days: Record<string, { plays: number; stars: number; sec?: number }>;
   /** 모험 지도 (키: 'num-3' = 숫자 나라 3단계) */
@@ -84,6 +86,22 @@ export interface State {
   farm: FarmState;
   /** 색칠 공부: 산 그림·특별 물감, 그림마다 칠한 색, 숫자대로 다 칠해 별을 받은 그림 */
   art: ArtState;
+}
+
+/**
+ * 글자 하나를 외운 정도. h = 이름을 묻는 문제의 최근 결과(o 첫 번에 맞힘 / x 틀림, 여덟 개까지),
+ * from = 지금 이어서 맞히고 있는 것의 첫날, met = 마지막으로 "만나기"를 한 날, got = 글자 카드를 받은 날
+ */
+export interface LetterRec { h: string; from: string; met: string; got: string }
+function normalizeLetters(raw: unknown): State['letters'] {
+  const out: State['letters'] = {};
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  for (const [k, v] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
+    if (!v || typeof v !== 'object') continue;
+    const r = v as Partial<LetterRec>;
+    out[k] = { h: str(r.h).replace(/[^ox]/g, '').slice(-8), from: str(r.from), met: str(r.met), got: str(r.got) };
+  }
+  return out;
 }
 
 /** 색칠 공부: pages·paints = 별로 산 그림·특별 물감 id(공짜인 것은 적지 않는다), col = 그림마다 칸에 칠한 물감 id, bonus = 숫자대로 다 칠해 별을 받은 그림 id */
@@ -161,6 +179,7 @@ export function defaults(): State {
     eq: {},
     hearts: {},
     stats: {},
+    letters: {},
     days: {},
     maps: {},
     bag: {},
@@ -197,6 +216,7 @@ export function normalizeState(raw: unknown): State {
     done: eng.done,
     own: [...new Set(own)],
     stats: { ...(o.stats ?? {}) },
+    letters: normalizeLetters(o.letters),
     days: { ...(o.days ?? {}) },
     maps: eng.maps,
     bag: { ...(o.bag ?? {}) },

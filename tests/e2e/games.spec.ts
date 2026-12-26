@@ -1,6 +1,6 @@
 // 숫자 놀이와 모험 지도를 실제로 끝까지 풀어 본다 (한 화면 크기에서만: 오래 걸림)
 import { expect, test, type Page } from '@playwright/test';
-import { solveGame } from './solve';
+import { passMeet, solveGame } from './solve';
 
 test.describe.configure({ timeout: 240_000 });
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'ipad-air-landscape-1180', '한 화면 크기에서만'));
@@ -77,6 +77,8 @@ test('정답을 누른 뒤에도 보기 순서가 바뀌지 않는다', async ({
     await page.getByRole('button', { name: new RegExp(world) }).click();
     await page.getByRole('button', { name: /놀이 고르기/ }).click();
     await page.locator('.act', { hasText: act }).click();
+    await passMeet(page);
+    await expect(page.locator('.choices [data-answer]')).toHaveCount(1, { timeout: 14_000 }); // 영어는 문제를 다 들려준 뒤에
     const order = () => page.locator('.choices .ch').evaluateAll((els) => els.map((e) => e.innerHTML));
     const before = await order();
     await page.locator('.choices [data-answer]').click({ force: true });

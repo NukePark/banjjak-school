@@ -40,6 +40,8 @@ export interface SymLevel extends LevelBase {
   pool: Sym[];
   /** 그림 문제에 쓸 그림들 */
   pics: PicItem[];
+  /** 새 글자를 배우는 순서 (비슷하게 생긴 글자가 한꺼번에 나오지 않게). 없으면 syms 순서 */
+  intro?: Sym[];
   /** 순서가 있는 글자 줄 (가나다·ABC 순서 놀이). 앞 단계 글자부터 이 단계까지 */
   order?: Sym[];
   /** 글자 요리에 쓸 재료: 자음·모음 번호(CONSONANTS, VOWELS) */
@@ -111,13 +113,16 @@ const SYL_A = '가나다라마바사아자차카타파하';
 const SYL_O = '고노도로모보소오조초코토포호구무부수우주쿠푸';
 const SYL_I = '기리미비시이지치키티피거너버어여야요유드스크트';
 
+/** 자모를 글자로 골라 온다 */
+const jamos = (text: string): Sym[] => text.split(' ').map((t) => [...VOWEL_SYMS, ...CONS_SYMS].find((s) => s.text === t)!);
 type KoRow = Omit<SymLevel, 'lang' | 'pool' | 'pics'> & { pics?: PicItem[] };
 const KO_ROWS: KoRow[] = [
-  { n: 1, name: 'ㅏ ㅑ ㅓ ㅕ ㅗ', badge: 'ㅏ', kind: 'vowel', note: '모음 다섯 개: 아, 야, 어, 여, 오', syms: VOWEL_SYMS.slice(0, 5), order: VOWEL_SYMS.slice(0, 5) },
-  { n: 2, name: 'ㅛ ㅜ ㅠ ㅡ ㅣ', badge: 'ㅜ', kind: 'vowel', note: '모음 다섯 개: 요, 우, 유, 으, 이', syms: VOWEL_SYMS.slice(5), order: VOWEL_SYMS },
-  { n: 3, name: 'ㄱ ㄴ ㄷ ㄹ ㅁ', badge: 'ㄱ', kind: 'cons', note: '자음 다섯 개: 기역, 니은, 디귿, 리을, 미음', syms: CONS_SYMS.slice(0, 5), order: CONS_SYMS.slice(0, 5), pics: consPics(0, 5), cook: { cons: [0, 1, 2, 3, 4], vows: EASY_VOWS } },
-  { n: 4, name: 'ㅂ ㅅ ㅇ ㅈ', badge: 'ㅂ', kind: 'cons', note: '자음 네 개: 비읍, 시옷, 이응, 지읒', syms: CONS_SYMS.slice(5, 9), order: CONS_SYMS.slice(0, 9), pics: consPics(5, 9), cook: { cons: [5, 6, 7, 8], vows: EASY_VOWS } },
-  { n: 5, name: 'ㅊ ㅋ ㅌ ㅍ ㅎ', badge: 'ㅎ', kind: 'cons', note: '자음 다섯 개: 치읓, 키읔, 티읕, 피읖, 히읗', syms: CONS_SYMS.slice(9), order: CONS_SYMS, pics: consPics(9, 14), cook: { cons: [9, 10, 11, 12, 13], vows: EASY_VOWS } },
+  // 모음은 쉬운 다섯 개(ㅏㅓㅗㅜㅣ)를 먼저. ㅏ와 ㅑ, ㅗ와 ㅛ처럼 모양과 소리가 비슷한 짝은 나중에 (한꺼번에 배우면 섞인다)
+  { n: 1, name: 'ㅏ ㅓ ㅗ ㅜ ㅣ', badge: 'ㅏ', kind: 'vowel', note: '모음 다섯 개: 아, 어, 오, 우, 이', syms: jamos('ㅏ ㅓ ㅗ ㅜ ㅣ'), intro: jamos('ㅏ ㅗ ㅣ ㅓ ㅜ'), order: jamos('ㅏ ㅓ ㅗ ㅜ ㅣ') },
+  { n: 2, name: 'ㅑ ㅕ ㅛ ㅠ ㅡ', badge: 'ㅑ', kind: 'vowel', note: '모음 다섯 개: 야, 여, 요, 유, 으', syms: jamos('ㅑ ㅕ ㅛ ㅠ ㅡ'), intro: jamos('ㅑ ㅛ ㅡ ㅕ ㅠ'), order: VOWEL_SYMS },
+  { n: 3, name: 'ㄱ ㄴ ㄷ ㄹ ㅁ', badge: 'ㄱ', kind: 'cons', note: '자음 다섯 개: 기역, 니은, 디귿, 리을, 미음', syms: CONS_SYMS.slice(0, 5), intro: jamos('ㄱ ㅁ ㄴ ㄹ ㄷ'), order: CONS_SYMS.slice(0, 5), pics: consPics(0, 5), cook: { cons: [0, 1, 2, 3, 4], vows: EASY_VOWS } },
+  { n: 4, name: 'ㅂ ㅅ ㅇ ㅈ', badge: 'ㅂ', kind: 'cons', note: '자음 네 개: 비읍, 시옷, 이응, 지읒', syms: CONS_SYMS.slice(5, 9), intro: jamos('ㅂ ㅅ ㅇ ㅈ'), order: CONS_SYMS.slice(0, 9), pics: consPics(5, 9), cook: { cons: [5, 6, 7, 8], vows: EASY_VOWS } },
+  { n: 5, name: 'ㅊ ㅋ ㅌ ㅍ ㅎ', badge: 'ㅎ', kind: 'cons', note: '자음 다섯 개: 치읓, 키읔, 티읕, 피읖, 히읗', syms: CONS_SYMS.slice(9), intro: jamos('ㅋ ㅎ ㅍ ㅊ ㅌ'), order: CONS_SYMS, pics: consPics(9, 14), cook: { cons: [9, 10, 11, 12, 13], vows: EASY_VOWS } },
   { n: 6, name: '가 나 다', badge: '가', kind: 'syllable', note: '자음에 ㅏ를 붙인 글자: 가, 나, 다 … 하', syms: syls(SYL_A), order: syls(SYL_A), cook: cookOf(SYL_A) },
   { n: 7, name: '고 노 도', badge: '고', kind: 'syllable', note: 'ㅗ와 ㅜ가 붙은 글자: 고, 노, 도, 구, 무 …', syms: syls(SYL_O), cook: cookOf(SYL_O) },
   { n: 8, name: '기 니 디', badge: '기', kind: 'syllable', note: 'ㅣ, ㅓ, ㅡ가 붙은 글자: 기, 리, 미, 거, 너 …', syms: syls(SYL_I), cook: cookOf(SYL_I) },
@@ -161,13 +166,15 @@ type EnRow = Omit<SymLevel, 'lang' | 'pool' | 'pics'> & { pics?: PicItem[] };
  */
 const UPPER_STEPS = [[0, 4], [4, 8], [8, 12], [12, 16], [16, 20], [20, 23], [23, 26]];
 const LOWER_STEPS = [[0, 6], [6, 12], [12, 18], [18, 26]];
+/** 단계 안에서 배우는 순서: 헷갈리는 짝(E·F, M·N, b·d, p·q…)을 떼어 놓는다 */
+const INTRO = 'ABCD EGHF IKJL MOPN QRST UWV XYZ abcefd ghikjl moprnq stuxwyzv'.split(' ');
 const letterRow = (n: number, from: number, to: number, lower = false): EnRow => {
   const syms = lower ? LOWER_SYMS : LETTER_SYMS;
   const first = syms[from].text, last = syms[to - 1].text;
   return {
     n, name: syms.slice(from, to).map((s) => s.text).join(' '), badge: first, kind: 'letter', ...(lower ? { lower: true } : {}),
     note: lower ? `작은 글자 ${first}부터 ${last}까지 (큰 글자 ${first.toUpperCase()}~${last.toUpperCase()}의 짝꿍)` : `큰 글자 ${syms.slice(from, to).map((s) => s.text).join(', ')}`,
-    syms: syms.slice(from, to), order: syms.slice(0, to), pics: letterPics(from, to, syms),
+    syms: syms.slice(from, to), intro: [...INTRO[n - 1]].map((ch) => syms.find((s) => s.text === ch)!), order: syms.slice(0, to), pics: letterPics(from, to, syms),
   };
 };
 const LETTER_ROWS = [...UPPER_STEPS.map(([a, b], i) => letterRow(i + 1, a, b)), ...LOWER_STEPS.map(([a, b], i) => letterRow(UPPER_STEPS.length + i + 1, a, b, true))];

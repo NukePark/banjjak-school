@@ -6,6 +6,7 @@ import { sino } from '../core/korean';
 import { randInt } from '../core/random';
 import { LINES } from '../content/lines';
 import { addStars, exportRecord, mutate, readRecordFile, replaceState, resetState, state, today, type State } from '../core/store';
+import { gotCount, LETTER_PAGES, stageOf } from '../core/letters';
 import { micStatus } from '../core/listen';
 import { applyUpdate, isStandalone, needRefresh, offlineReady } from '../core/pwa';
 import { flushUsage, limitToday, usedToday } from '../core/usage';
@@ -64,7 +65,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const AREAS: { name: string; pre: string[] }[] = [
   { name: '숫자', pre: ['num', 'add'] },
   { name: '한글', pre: ['vow', 'cons', 'first', 'syl', 'koword'] },
-  { name: '영어', pre: ['en', 'enword'] },
+  { name: '영어', pre: ['en', 'enl', 'enword'] },
   { name: '쓰기', pre: ['write', 'trace'] },
 ];
 
@@ -118,6 +119,15 @@ function Report() {
           </div>
         );
       })}
+
+      <h4 class="rep-h">글자 외우기</h4>
+      {LETTER_PAGES.map((p) => (
+        <div key={p.id} class="rep-letters" data-page={p.id}>
+          <span>{p.name} {gotCount(p.syms)}/{p.syms.length}</span>
+          {p.syms.map((x) => <i key={x.key} class={stageOf(x.key)}>{x.text}</i>)}
+        </div>
+      ))}
+      <p class="note">진한 초록은 다른 날에도 첫 번에 맞힌 글자(외웠어요), 연한 초록은 세 번 이어서 맞힌 글자(다른 날 한 번 더 맞히면 외운 글자), 노랑은 지금 배우는 글자예요. 이름을 듣고 글자를 고르는 놀이에서만 세요.</p>
 
       {AREAS.map((a) => {
         const r = area(a.pre);

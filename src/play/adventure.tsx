@@ -33,9 +33,10 @@ function pathD(pts: [number, number][]) {
 
 function TreasureOpen({ def, lv, map }: { def: AnyWorld; lv: LevelBase; map: AdventureMap }) {
   const key = mapKey(def.id, lv.n);
-  // 지도를 두 장 끝냈으면 다음 단계로 가 보자고 권한다 (아이는 단계를 고르지 않고 길만 따라가도 된다)
+  // 다음 단계로 가 보자고 권한다 (아이는 단계를 고르지 않고 길만 따라가도 된다):
+  // 자모·알파벳은 그 단계의 글자를 외웠을 때, 나머지는 지도를 두 장 끝냈을 때
   const nextLv = def.levels.find((l) => l.n === lv.n + 1);
-  const offerNext = !!nextLv && map.made >= 1 && !def.locked?.(nextLv.n);
+  const offerNext = !!nextLv && (def.ready?.(lv) ?? map.made >= 1) && !def.locked?.(nextLv.n);
   useEffect(() => {
     if (map.rewarded) return;
     mutate((s) => { if (s.maps[key]) s.maps[key].rewarded = true; });

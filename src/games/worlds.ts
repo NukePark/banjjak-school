@@ -1,4 +1,5 @@
 // 세 나라(숫자·한글·영어)의 정의: 단계, 놀이, 지도 한 장의 구성
+import { isLetterLevel, levelLearned } from '../core/letters';
 import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
 import { NUM_LEVELS, UNLOCK_PLAYS, type NumLevel } from '../content/numbers';
@@ -11,6 +12,11 @@ import type { GameDef, GameKind, LevelBase, WorldDef } from './types';
 const NUM_BADGE: Record<number, string> = { 1: '10', 2: '20', 3: '50', 4: '99', 5: '100', 6: '199', 7: '999' };
 /** 한글·영어 지도 한 장: 듣기 → 그림·글자 잇기 → 찾기·순서·만들기 → 기억·그림자 → 말하기·쓰기 */
 const SYM_RECIPE: GameKind[][] = [['listen'], ['match'], ['find', 'order', 'build'], ['fun', 'match', 'build', 'order'], ['produce']];
+/** 자모·알파벳 단계: 찍어서는 풀 수 없는 놀이(말하기·쓰기)를 두 칸 넣는다 */
+const LETTER_RECIPE: GameKind[][] = [['listen'], ['match', 'find', 'order'], ['produce'], ['listen', 'fun', 'build', 'match'], ['produce']];
+const symRecipe = (lv: SymLevel) => (isLetterLevel(lv) ? LETTER_RECIPE : SYM_RECIPE);
+/** 자모·알파벳 단계는 글자를 외웠을 때만 다음 단계를 권한다 */
+const symReady = (lv: SymLevel) => (isLetterLevel(lv) ? levelLearned(lv) : undefined);
 
 export const NUM_WORLD: WorldDef<NumLevel> = {
   id: 'num', title: '숫자 나라', badge: (lv) => NUM_BADGE[lv.n] ?? String(lv.hi),
@@ -23,13 +29,13 @@ export const NUM_WORLD: WorldDef<NumLevel> = {
 };
 export const KOR_WORLD: WorldDef<SymLevel> = {
   id: 'kor', title: '한글 나라', badge: (lv) => lv.badge,
-  levels: KOR_LEVELS, games: KOR_GAMES, learn: 'learn', treasure: 'keys', recipe: SYM_RECIPE,
+  levels: KOR_LEVELS, games: KOR_GAMES, learn: 'learn', treasure: 'keys', recipe: symRecipe, ready: symReady,
   level: () => state.value.korLv, setLevel: (n) => mutate((s) => { s.korLv = n; }),
   welcome: LINES.welcomeKor,
 };
 export const ENG_WORLD: WorldDef<SymLevel> = {
   id: 'eng', title: '영어 나라', badge: (lv) => lv.badge,
-  levels: ENG_LEVELS, games: ENG_GAMES, learn: 'learn', treasure: 'keys', recipe: SYM_RECIPE,
+  levels: ENG_LEVELS, games: ENG_GAMES, learn: 'learn', treasure: 'keys', recipe: symRecipe, ready: symReady,
   level: () => state.value.engLv, setLevel: (n) => mutate((s) => { s.engLv = n; }),
   welcome: LINES.welcomeEng,
 };

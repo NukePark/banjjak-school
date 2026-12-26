@@ -1,8 +1,9 @@
 // 놀이 공통 틀: 한 판(Round), 고르기(ChoiceQ), 말하기(SpeakQ), 쓰기(WriteQ), 카드 넘기기(Cards)
-import type { ComponentChildren, VNode } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren, type VNode } from 'preact';
+import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { say, sfx, hush, whenQuiet, type Part } from '../core/audio';
 import { nameCall } from '../core/name';
+import { CARD_STARS, newCards, recordLetter, symByKey } from '../core/letters';
 import { addStars, recordAnswer, recordPlay, state, childName, today } from '../core/store';
 import { callName } from '../core/korean';
 import { charById } from '../characters';
@@ -16,10 +17,20 @@ import { CharacterView } from '../ui/CharacterView';
 import { IconAgain, IconBack, IconGrid, IconMap, IconNext } from '../ui/icons';
 import { seedById } from '../village/data';
 import { useDance } from '../village/parts';
+import { HookArt } from '../ui/hook';
 import { flushUsage, stampedNow } from '../core/usage';
 
-/** 문제 하나를 끝낼 때 부른다. ok = 결국 맞혔는가, first = 첫 시도에 맞혔는가 */
-export type Done = (ok: boolean, first?: boolean) => void;
+/** 문제 하나를 끝낼 때 부른다. ok = 결국 맞혔는가, first = 첫 시도에 맞혔는가, again = 잠시 뒤 다시 물어볼까 */
+export type Done = (ok: boolean, first?: boolean, again?: boolean) => void;
+
+/**
+ * 외우기 방식 (한글·영어 나라): 문제를 다 들려준 뒤에 보기가 나타나고, 틀리면 바로 답을 알려 준 다음 직접 눌러 보게 하고,
+ * 두세 문제 뒤에 같은 문제를 다시 낸다. 별은 첫 번에 맞혔을 때만(다시 낸 문제에서도 받을 수 있다).
+ * (부모 제보: 그냥 찍는다 — 예전 방식은 두 번째에 맞혀도 별을 줘서 찍어도 절반 넘게 별을 받았다. 숫자 나라는 예전 방식 그대로)
+ */
+export const Teach = createContext(false);
+/** 한 판에서 다시 내는 문제 수, 문제 하나를 다시 내는 횟수의 한도 */
+const MAX_AGAIN = 3, MAX_RETRY = 2;
 
 /** 칭찬. after가 있으면 칭찬 뒤에 정답을 한 번 더 들려준다 ("딩동댕! 기역!") */
 export function praise(after: Part[] = []) {
@@ -45,6 +56,7 @@ export function celebrate(playKey: string, gotStars: number, onFinish?: () => vo
   confetti();
   const parts: Part[] = [LINES.wow, ...nameCall()];
   parts.push(total <= STARS_RANGE ? starsCollected(total) : LINES.greatJob);
+  if (newCards.value.length) parts.push(LINES.newCard, ...newCards.value.flatMap((k) => symByKey(k)?.say ?? []));
   say(...parts);
 }
 
@@ -71,7 +83,7 @@ export function FinishScreen({ stars, back, again, toMap }: { stars: number; bac
   useEffect(() => { const t = setTimeout(() => d.go(false), 500); return () => clearTimeout(t); }, []);
   return (
     <div class="stage">
-      <div class="endbox">
+      <div class={`endbox ${newCards.value.length ? 'cards' : ''}`}>
         <div class="end-top">
           <span class={`end-char ${d.cls}`}><CharacterView ch={ch} outfit={s.eq[ch]} /></span>
           <div class="bigstar"><StarIcon size={130} /></div>
@@ -79,6 +91,12 @@ export function FinishScreen({ stars, back, again, toMap }: { stars: number; bac
         <h2>별 {stars}개 모았어!</h2>
         <div class="end-stars" aria-hidden="true">{Array.from({ length: Math.min(stars, 12) }, (_, i) => <span key={i} style={`--i:${i}`}><StarIcon size={34} /></span>)}</div>
         <div class="sub">{callName(childName())}, 정말 잘했어</div>
+        {newCards.value.length > 0 && (
+          <div class="end-cards">
+            {newCards.value.map((k) => { const x = symByKey(k); return x && <span key={k} class="lcard got"><HookArt s={x} /><span class="lt lcard-tag">{x.text}</span></span>; })}
+            <b>새 글자 카드! ⭐+{CARD_STARS * newCards.value.length}</b>
+          </div>
+        )}
         <div class="end-notes">
           {stampedNow.value && <div class="end-note stamp"><Pic id="medal" size="sm" />오늘의 도장을 받았어!</div>}
           <GardenNote />
@@ -103,7 +121,11 @@ export interface RoundProps<Q> {
   qs: Q[];
   render: (q: Q, done: Done) => VNode;
   /** 문제의 기록 이름 (예: 'num:36') */
-  itemKey?: (q: Q) => string;
+  itemKey?: (q: Q) => string | undefined;
+  /** 외우기 방식으로 (한글·영어) */
+  teach?: boolean;
+  /** 이 놀이가 글자 이름을 아는지 물어보는 놀이면, 그 글자의 기록 이름 (외웠는지 세는 데 쓴다) */
+  proof?: (q: Q) => string | undefined;
   back: () => void;
   again: () => void;
   onFinish?: () => void;
@@ -111,31 +133,41 @@ export interface RoundProps<Q> {
   toMap?: () => void;
 }
 
-export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFinish, toMap }: RoundProps<Q>) {
-  // 문제 목록은 시작할 때 한 번만 정한다 (화면이 다시 그려져도 바뀌지 않게)
-  const [qs] = useState(qsIn);
+export function Round<Q>({ playKey, qs: qsIn, render, itemKey, teach = false, proof, back, again, onFinish, toMap }: RoundProps<Q>) {
+  // 문제 목록은 시작할 때 한 번만 정한다 (화면이 다시 그려져도 바뀌지 않게). 틀린 문제는 두 문제 뒤에 다시 끼워 넣는다
+  const [list] = useState<{ q: Q; retry: number }[]>(() => qsIn.map((q) => ({ q, retry: 0 })));
   const [i, setI] = useState(0);
   const [got, setGot] = useState(0);
   const used = useRef(-1);
-  const finished = i >= qs.length;
+  const extra = useRef(0);
+  const finished = i >= list.length;
 
   useEffect(() => {
     if (finished) celebrate(playKey, got, onFinish);
   }, [finished]);
 
-  const done: Done = (ok, first = ok) => {
+  const done: Done = (ok, first = ok, askAgain = false) => {
     if (used.current === i) return;
     used.current = i;
-    recordAnswer(itemKey?.(qs[i]), first);
+    const { q, retry } = list[i];
+    if (!retry) {
+      // 다시 낸 문제는 방금 답을 들은 것이라 기록하지 않는다
+      recordAnswer(itemKey?.(q), first);
+      const key = proof?.(q);
+      if (key) recordLetter(key, first);
+    }
     if (ok) {
       setGot((g) => g + 1);
       addStars(1);
+    } else if (askAgain && retry < MAX_RETRY && extra.current < MAX_AGAIN) {
+      extra.current++;
+      list.splice(Math.min(i + 3, list.length), 0, { q, retry: retry + 1 });
     }
     // 잠깐 쉬고, 칭찬·정답 알려 주기 말이 끝나면 다음 문제로
     setTimeout(() => whenQuiet().then(() => setI((x) => x + 1)), ok ? 1500 : 1000);
   };
   // 한 문제 화면은 한 번만 만든다 (별 수가 바뀌어 다시 그려져도 보기가 섞이지 않게)
-  const node = useMemo(() => (finished ? null : render(qs[i], done)), [i]);
+  const node = useMemo(() => (finished ? null : render(list[i].q, done)), [i]);
 
   if (finished) return <FinishScreen stars={got + 2} back={back} again={again} toMap={toMap} />;
 
@@ -143,13 +175,13 @@ export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFi
     <>
       <div class="ptop">
         <BackButton onClick={back} />
-        <div class="dots" aria-label={`${qs.length}문제 중 ${i + 1}번째`}>
-          {qs.map((_, k) => <i key={k} class={k < i ? 'd' : k === i ? 'c' : ''} />)}
+        <div class="dots" aria-label={`${list.length}문제 중 ${i + 1}번째`}>
+          {list.map((_, k) => <i key={k} class={k < i ? 'd' : k === i ? 'c' : ''} />)}
         </div>
         <Buddy />
       </div>
       <div class="stage" key={i} data-q={i}>
-        {node}
+        <Teach.Provider value={teach}>{node}</Teach.Provider>
       </div>
     </>
   );
@@ -159,18 +191,64 @@ export function Round<Q>({ playKey, qs: qsIn, render, itemKey, back, again, onFi
 
 /**
  * 고르기 판정 (화면 모양과 따로): 맞히면 칭찬, 틀리면 "다시 해 볼까?", 두 번 틀리면 정답을 보여 주고 넘어간다.
- * marks[k] = 'right' | 'wrong' | 'hint'
+ * 외우기 방식(Teach)에서는: 문제를 다 들려준 뒤(ready)에 고를 수 있고, 틀리면 바로 답을 알려 주고 그 답을 눌러 보게 한 다음 넘어간다.
+ * marks[k] = 'right' | 'wrong' | 'hint' | 'off'(외우기 방식에서 답이 아닌 것) | 'right told'(알려 준 답을 눌렀을 때)
  */
-export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?: () => void; reveal?: () => void; onRight?: (k: number) => void; after?: Part[] }) {
-  const { values, answer, done, speak, reveal, onRight, after } = opts;
+export interface UseChoiceOpts<V> {
+  values: V[];
+  answer: V;
+  done: Done;
+  /** 문제 들려주기. 끝날 때까지 기다릴 수 있게 say()의 약속을 돌려준다 */
+  speak?: () => unknown;
+  /** 두 번 틀렸을 때 정답 알려 주기 (외우기 방식에서는 화면만 바꾸고 말은 teachSay가 맡는다) */
+  reveal?: () => void;
+  onRight?: (k: number) => void;
+  /** 맞힌 뒤 칭찬에 이어 들려줄 말 (정답 다시 듣기) */
+  after?: Part[];
+  /** 외우기 방식: k번을 잘못 골랐을 때 알려 줄 말 ("이건 니은. 기역 여기 있어!") */
+  teachSay?: (k: number) => Part[];
+}
+export function useChoice<V>({ values, answer, done, speak, reveal, onRight, after, teachSay }: UseChoiceOpts<V>) {
+  const teach = useContext(Teach);
   const [marks, setMarks] = useState<Record<number, string>>({});
+  const [ready, setReady] = useState(!teach);
   const tries = useRef(0);
-  const locked = useRef(false);
-  useEffect(() => { speak?.(); }, []);
+  /** ask 고르는 중 · tell 답을 알려 주는 중 · tap 알려 준 답을 눌러 볼 차례 · end 끝 */
+  const step = useRef<'ask' | 'tell' | 'tap' | 'end'>('ask');
+  const alive = useRef(true);
+  useEffect(() => {
+    const p = speak?.();
+    if (!teach) return;
+    const open = () => { if (alive.current) setReady(true); };
+    // 다시 듣기를 눌러 말이 새로 시작됐으면 그 말까지 기다린다. 소리가 안 나는 때에도 언젠가는 열린다
+    Promise.resolve(p).then(() => whenQuiet(6000)).then(open, open);
+    const t = setTimeout(open, 12000);
+    return () => { alive.current = false; clearTimeout(t); };
+  }, []);
+  const ak = values.findIndex((x) => x === answer);
+
+  const tell = (k: number) => {
+    step.current = 'tell';
+    setTimeout(() => {
+      if (!alive.current) return;
+      setMarks(Object.fromEntries(values.map((_, j) => [j, j === ak ? 'hint' : 'off'])));
+      const next = () => { if (alive.current && step.current === 'tell') { step.current = 'tap'; setMarks((m) => ({ ...m, [ak]: 'hint tap' })); } };
+      say(LINES.itIs, ...(teachSay?.(k) ?? after ?? []), LINES.tapIt).then(next, next);
+    }, 500);
+  };
   const pickAt = (k: number) => {
-    if (locked.current) return;
+    if (!ready || step.current === 'end' || step.current === 'tell') return;
+    if (step.current === 'tap') {
+      if (k !== ak) return;
+      step.current = 'end';
+      sfx.pop();
+      setMarks({ [ak]: 'right told' });
+      say(LINES.thatsIt, ...(after ?? []));
+      done(false, false, true);
+      return;
+    }
     if (values[k] === answer) {
-      locked.current = true;
+      step.current = 'end';
       setMarks({ [k]: 'right' });
       sfx.ok();
       onRight?.(k);
@@ -182,23 +260,36 @@ export function useChoice<V>(opts: { values: V[]; answer: V; done: Done; speak?:
     setMarks((m) => ({ ...m, [k]: 'wrong' }));
     sfx.soft();
     feel('oops');
+    if (teach) return tell(k);
     setTimeout(() => setMarks((m) => ({ ...m, [k]: m[k] === 'wrong' ? '' : m[k] })), 450);
     if (tries.current >= 2) {
-      locked.current = true;
-      const ak = values.findIndex((x) => x === answer);
+      step.current = 'end';
       setMarks((m) => ({ ...m, [ak]: 'hint' }));
-      (reveal ?? speak)?.();
+      if (reveal) reveal();
+      else speak?.();
       setTimeout(() => done(false), 2400);
     } else say(LINES.tryAgain);
   };
-  return { marks, pickAt };
+  /** 보기 묶음에 붙일 이름: 문제를 듣는 동안 보기를 감춘다 */
+  const cls = teach ? (ready ? 'open' : 'wait') : '';
+  /** 답을 알려 주는 중인 보기인가 (글자에 기억 그림을 입혀 보여 준다) */
+  const told = (k: number) => teach && /hint|told/.test(marks[k] ?? '');
+  /** 테스트용 정답 표시: 지금 눌러야 할 것 */
+  const target = (k: number) => (ready && k === ak ? '1' : undefined);
+  return { marks, pickAt, ready, cls, told, target };
 }
 
-export interface Choice<V> { v: V; label: ComponentChildren; cls?: string }
+export interface Choice<V> {
+  v: V;
+  label: ComponentChildren;
+  cls?: string;
+  /** 외우기 방식에서 정답을 알려 줄 때 바꿔 보여 줄 모습 (글자 + 기억 그림) */
+  told?: ComponentChildren;
+}
 export interface ChoiceQProps<V> {
   prompt: ComponentChildren;
   visual?: ComponentChildren;
-  speak?: () => void;
+  speak?: () => unknown;
   choices: Choice<V>[];
   answer: V;
   cls?: string;
@@ -206,11 +297,13 @@ export interface ChoiceQProps<V> {
   reveal?: () => void;
   /** 맞힌 뒤 칭찬에 이어 들려줄 말 (정답 다시 듣기) */
   after?: Part[];
+  /** 외우기 방식: k번을 잘못 골랐을 때 알려 줄 말 */
+  teachSay?: (k: number) => Part[];
   done: Done;
 }
 
-export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, after, done }: ChoiceQProps<V>) {
-  const { marks, pickAt } = useChoice({ values: choices.map((c) => c.v), answer, done, speak, reveal, after });
+export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', reveal, after, teachSay, done }: ChoiceQProps<V>) {
+  const { marks, pickAt, cls: state, told, target } = useChoice({ values: choices.map((c) => c.v), answer, done, speak, reveal, after, teachSay });
   return (
     <>
       <div class="qtext">
@@ -218,16 +311,16 @@ export function ChoiceQ<V>({ prompt, visual, speak, choices, answer, cls = '', r
         {speak && <SpeakerButton onClick={speak} />}
       </div>
       {visual}
-      <div class={`choices ${cls}`}>
+      <div class={`choices ${cls} ${state}`}>
         {choices.map((c, k) => (
           <button
             key={k}
             class={`ch ${c.cls ?? ''} ${marks[k] ?? ''}`}
             style={{ '--d': `${(k * 0.35).toFixed(2)}s` }}
-            data-answer={c.v === answer ? '1' : undefined}
+            data-answer={target(k)}
             onClick={() => pickAt(k)}
           >
-            {c.label}
+            {told(k) && c.told ? c.told : c.label}
           </button>
         ))}
       </div>
@@ -253,15 +346,19 @@ export interface SpeakQProps {
   ok: (alts: string[]) => boolean;
   hear: () => void;
   done: Done;
+  /** 마이크 없이 "먼저 말해 보고 ⭕를 누르면 정답을 들려주기" (글자 이름처럼 짧아서 마이크가 잘 못 알아듣는 말) */
+  noMic?: boolean;
+  /** 칭찬에 이어 들려줄 정답 */
+  after?: Part[];
 }
 
-export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
-  const [self, setSelf] = useState(!micUsable());
+export function SpeakQ({ show, lang, ok, hear, done, noMic = false, after }: SpeakQProps) {
+  const [self, setSelf] = useState(noMic || !micUsable());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(self ? '크게 말해 보고 동그라미를 눌러!' : '마이크를 누르고 말해 봐!');
   const tries = useRef(0);
   const fin = useRef(false);
-  useEffect(() => { say(self ? LINES.sayAndTap : LINES.pressMic); }, []);
+  useEffect(() => { say(noMic ? LINES.whatLetter : self ? LINES.sayAndTap : LINES.pressMic); }, []);
   // 듣는 도중에 화면을 나가면 마이크를 바로 끈다 (켜진 채로는 다른 소리가 작게 들린다)
   useEffect(() => () => { fin.current = true; stopListening(); }, []);
 
@@ -285,7 +382,7 @@ export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
       fin.current = true;
       setMsg('딩동댕! 정확해!');
       sfx.ok();
-      praise();
+      praise(after);
       done(true, tries.current === 0);
       return;
     }
@@ -311,7 +408,7 @@ export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
     if (fin.current) return;
     fin.current = true;
     sfx.ok();
-    praise();
+    praise(after);
     done(true, true);
   };
 
@@ -325,7 +422,7 @@ export function SpeakQ({ show, lang, ok, hear, done }: SpeakQProps) {
       )}
       <div class="msg">{msg}</div>
       <button class="btn soft" onClick={hear}><IconSpeaker /> 정답 듣기</button>
-      {self && <p class="note">마이크를 쓸 수 없어서, 말한 뒤 직접 눌러요.</p>}
+      {self && !noMic && <p class="note">마이크를 쓸 수 없어서, 말한 뒤 직접 눌러요.</p>}
     </>
   );
 }

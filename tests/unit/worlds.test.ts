@@ -34,20 +34,27 @@ describe('단계', () => {
     // 작은 글자 단계: 짝은 큰 글자, 보기는 작은 글자만 (a와 A가 같이 보기로 나오면 둘 다 정답처럼 보인다)
     for (const l of lower) { expect(l.syms.every((s) => s.pair === s.text.toUpperCase())).toBe(true); expect(l.pool.every((s) => /^[a-z]$/.test(s.text))).toBe(true); }
   });
-  it('알파벳은 처음 보는 글자일수록 보기가 적다: 둘 → 셋 → 넷', () => {
+  it('자모·알파벳은 처음 보는 글자일수록 보기가 적다: 둘 → 셋 → 넷, 자꾸 틀리면 다시 둘', () => {
     const lv = ENG_LEVELS[1], B = ENG_LEVELS[0].syms[1], F = lv.syms[1];
-    state.value = normalizeState({ stats: { [F.key]: { ok: 0, miss: 2, last: 0 } } });
+    const rec = (key: string, h: string) => normalizeState({ letters: { [key]: { h, from: '2026-01-01', met: '2026-01-01', got: '' } } });
+    state.value = rec(F.key, '');
     expect(choiceCount(lv, F, 4)).toBe(2);
     expect(choicesFor(lv, F, 4)).toHaveLength(2);
     expect(choicesFor(lv, F, 4).some((s) => s.key === F.key)).toBe(true);
-    state.value = normalizeState({ stats: { [F.key]: { ok: 2, miss: 0, last: 0 } } });
+    state.value = rec(F.key, 'xo');
     expect(choiceCount(lv, F, 4)).toBe(3);
-    state.value = normalizeState({ stats: { [F.key]: { ok: 4, miss: 0, last: 0 } } });
+    state.value = rec(F.key, 'ooxx');
+    expect(choiceCount(lv, F, 4)).toBe(2);
+    state.value = rec(F.key, 'xooo');
     expect(choiceCount(lv, F, 4)).toBe(4);
     expect(choiceCount(lv, F, 3)).toBe(3);
     expect(B.text).toBe('B');
-    // 한글과 영어 낱말은 그대로
-    expect(choiceCount(KOR_LEVELS[0], KOR_LEVELS[0].syms[0], 4)).toBe(4);
+    // 한글 자모도 같은 방식, 받침 없는 글자·낱말은 그대로
+    expect(choiceCount(KOR_LEVELS[0], KOR_LEVELS[0].syms[0], 4)).toBe(2);
+    state.value = rec('vow:ㅏ', 'ooo');
+    expect(choiceCount(KOR_LEVELS[0], KOR_LEVELS[0].syms.find((s) => s.text === 'ㅏ')!, 4)).toBe(4);
+    const syl = KOR_LEVELS.find((l) => l.kind === 'syllable')!;
+    expect(choiceCount(syl, syl.syms[0], 4)).toBe(4);
     expect(choiceCount(ENG_LEVELS.at(-1)!, ENG_LEVELS.at(-1)!.syms[0], 3)).toBe(3);
     state.value = normalizeState(null);
   });

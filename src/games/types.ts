@@ -71,7 +71,9 @@ export interface WorldDef<L extends LevelBase = LevelBase> {
   /** 마지막 칸(보물 상자)의 놀이 */
   treasure: string;
   /** 지도 한 장: 묶음마다 그 종류들 가운데 놀이 하나씩. 마지막 묶음(말하기·쓰기)은 첫 칸에 오지 않는다 */
-  recipe: GameKind[][];
+  recipe: GameKind[][] | ((lv: L) => GameKind[][]);
+  /** 다음 단계로 가자고 권해도 되는가. 없으면 이 단계의 지도를 두 장 끝냈을 때 */
+  ready?: (lv: L) => boolean | undefined;
   /** 저장된 단계 번호 읽기·쓰기 */
   level: () => number;
   setLevel: (n: number) => void;

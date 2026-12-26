@@ -17,8 +17,14 @@ export function strokePoints(page: Page): Promise<[number, number][] | null> {
 /** 쓰기판이 제자리에 멈출 때까지 기다린다 (화면이 떠오르거나 칸이 통통 튀는 동안에는 좌표가 움직인다) */
 async function settle(page: Page) {
   const at = () => page.evaluate(() => {
-    const r = document.querySelector('.strokepad [data-cur]')?.closest('svg')?.getBoundingClientRect();
-    return r ? `${r.left.toFixed(1)},${r.top.toFixed(1)},${r.width.toFixed(1)}` : '';
+    const svg = document.querySelector('.strokepad [data-cur]')?.closest('svg');
+    if (!svg) return '';
+    // 떠오르는 움직임이 아직 남아 있으면(시작을 기다리는 중이어도) 멈춘 것이 아니다
+    for (let el: Element | null = svg; el; el = el.parentElement) {
+      if (el.getAnimations().some((x) => x.playState !== 'finished' && Number.isFinite(x.effect?.getComputedTiming().endTime as number))) return '';
+    }
+    const r = svg.getBoundingClientRect();
+    return `${r.left.toFixed(1)},${r.top.toFixed(1)},${r.width.toFixed(1)}`;
   });
   let last = await at();
   for (let g = 0; g < 25; g++) {

@@ -1,16 +1,15 @@
 // 만들기 놀이: 글자 요리(자음 + 모음 → 글자), 낱말 만들기(글자 블록 → 낱말)
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { say, sfx } from '../../core/audio';
-import { weightedSample } from '../../core/adaptive';
 import { pick, sample, shuffle } from '../../core/random';
 import { LINES } from '../../content/lines';
 import { CONSONANTS, VOWELS, syllable } from '../../content/hangul';
-import type { Sym, SymLevel } from '../../content/sym';
-import { Prompt, Round, praise, type Done } from '../../play/kit';
+import { CONS_SYMS, type Sym, type SymLevel } from '../../content/sym';
+import { Prompt, praise, type Done } from '../../play/kit';
 import { Pic } from '../../ui/bits';
 import { startDrag } from '../../ui/drag';
 import { confetti } from '../../ui/fx';
-import { roundProps, symsFor, type SymProps } from './common';
+import { SymRound, symsFor, type SymProps } from './common';
 
 /* ---------- 글자 요리 ---------- */
 
@@ -30,10 +29,8 @@ function cookQs(lv: SymLevel, k: number): CookQData[] {
       return makeCook(lv, ck.cons[0], ck.vows[0]);
     });
   }
-  // 자음 단계: 이 단계 자음(자주 틀리는 것 먼저) + 쉬운 모음
-  const cs = weightedSample(ck.cons, k, (c) => `cons:${CONSONANTS[c].ch}`);
-  while (cs.length < k) cs.push(pick(ck.cons));
-  return shuffle(cs).map((c) => makeCook(lv, c, pick(ck.vows)));
+  // 자음 단계: 지금 배우는 자음 + 쉬운 모음
+  return symsFor(lv, k).map((s) => makeCook(lv, CONS_SYMS.indexOf(s), pick(ck.vows)));
 }
 
 function Pot({ boil }: { boil: boolean }) {
@@ -133,7 +130,7 @@ function CookQ({ q, done }: { q: CookQData; done: Done }) {
 }
 
 export function SymCook(p: SymProps) {
-  return <Round {...roundProps(p)} qs={cookQs(p.lv, p.count)} itemKey={(q) => `syl:${syllable(q.c, q.v)}`} render={(q, done) => <CookQ q={q} done={done} />} />;
+  return <SymRound p={p} qs={cookQs(p.lv, p.count)} symOf={(q) => (p.lv.kind === 'cons' ? CONS_SYMS[q.c] : undefined)} itemKey={(q) => `syl:${syllable(q.c, q.v)}`} render={(q, done) => <CookQ q={q} done={done} />} />;
 }
 
 /* ---------- 낱말 만들기 ---------- */
@@ -204,5 +201,5 @@ function WordQ({ s, lv, done }: { s: Sym; lv: SymLevel; done: Done }) {
 }
 
 export function SymWordBuild(p: SymProps) {
-  return <Round {...roundProps(p)} qs={symsFor(p.lv, p.count, buildable)} itemKey={(s) => s.key} render={(s, done) => <WordQ s={s} lv={p.lv} done={done} />} />;
+  return <SymRound p={p} qs={symsFor(p.lv, p.count, buildable)} symOf={() => undefined} itemKey={(s) => s.key} render={(s, done) => <WordQ s={s} lv={p.lv} done={done} />} />;
 }

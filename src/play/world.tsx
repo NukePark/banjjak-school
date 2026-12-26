@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { say } from '../core/audio';
 import { pick } from '../core/random';
+import { newCards } from '../core/letters';
 import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
 import { gamesFor, makeMap, mapKey } from '../games/map';
@@ -13,13 +14,18 @@ import { IconLock } from '../ui/icons';
 import { ScrollX } from '../ui/scroll';
 import { goHome, goWorld, play, type World } from '../ui/router';
 import { AdventureMapView } from './adventure';
+import { LetterBook } from './letterbook';
 import { timeUp } from '../core/usage';
 import { CharacterView } from '../ui/CharacterView';
 import { go } from '../ui/router';
 import { useDance } from '../village/parts';
 
-/** 나라마다 마지막에 보던 탭 (지도 / 놀이 고르기) */
-const tabs: Partial<Record<World, 'map' | 'free'>> = {};
+/** 나라마다 마지막에 보던 탭 (지도 / 놀이 고르기 / 글자 도감) */
+type Tab = 'map' | 'free' | 'book';
+const tabs: Partial<Record<World, Tab>> = {};
+
+/** 다음에 그 나라에 들어가면 모험 지도가 보이게 (오늘의 모험) */
+export const openMap = (world: World) => { tabs[world] = 'map'; };
 
 export function WorldScreen({ world }: { world: World }) {
   const def = worldDef(world);
@@ -27,7 +33,7 @@ export function WorldScreen({ world }: { world: World }) {
   const [rest] = useState(timeUp);
   const lv = curLevel(def);
   const [mode, setMode] = useState(tabs[world] ?? 'map');
-  const setTab = (m: 'map' | 'free') => { tabs[world] = m; setMode(m); };
+  const setTab = (m: Tab) => { tabs[world] = m; setMode(m); };
   const key = mapKey(world, lv.n);
   const map = s.maps[key];
   useEffect(() => {
@@ -40,12 +46,13 @@ export function WorldScreen({ world }: { world: World }) {
       <div class="wtitle">
         <BackButton onClick={goHome} />
         <h2>{def.title}</h2>
-        <div class="modetabs">
+        <div class={`modetabs ${world === 'num' ? '' : 'three'}`}>
           <button class={`modetab ${mode === 'map' ? 'on' : ''}`} onClick={() => setTab('map')}><Pic id="castle" size="sm" /> 모험 지도</button>
           <button class={`modetab ${mode === 'free' ? 'on' : ''}`} onClick={() => setTab('free')}><Pic id="cards" size="sm" /> 놀이 고르기</button>
+          {world !== 'num' && <button class={`modetab ${mode === 'book' ? 'on' : ''}`} onClick={() => setTab('book')}><Pic id="books" size="sm" /> 글자 도감</button>}
         </div>
       </div>
-      <ScrollX class="levels">
+      {mode !== 'book' && <ScrollX class="levels">
         {def.levels.map((l) => {
           const why = def.locked?.(l.n) ?? null;
           const stars = Math.min(3, s.maps[mapKey(world, l.n)]?.made ?? 0);
@@ -65,8 +72,8 @@ export function WorldScreen({ world }: { world: World }) {
             </button>
           );
         })}
-      </ScrollX>
-      {mode === 'map' ? (
+      </ScrollX>}
+      {mode === 'book' && world !== 'num' ? <LetterBook world={world} /> : mode === 'map' ? (
         map ? <AdventureMapView def={def} lv={lv} map={map} /> : null
       ) : (
         <>
@@ -119,6 +126,7 @@ export function WorldPlay({ world, act, lvN, node }: { world: World; act: string
   const [count] = useState(() => (map ? map.counts[node!] ?? 4 : 5));
   // 새 놀이를 시작할 때만 시간 약속을 본다 (하던 놀이는 끝까지)
   const [rest] = useState(timeUp);
+  useState(() => { newCards.value = []; }); // 새로 받은 글자 카드는 판마다 새로 센다
   const onFinish = () =>
     mutate((s) => {
       const k = `${world}L${lv.n}`;

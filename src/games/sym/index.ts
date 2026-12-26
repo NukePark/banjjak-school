@@ -1,10 +1,11 @@
 // 한글·영어 놀이 등록부: 새 놀이는 여기에 한 줄 추가하면 모험 지도·놀이 고르기에 함께 나온다.
 // 놀이는 단계 종류(모음·자음·글자·낱말·알파벳)를 보고 스스로 모습을 바꾼다. ok가 있으면 그 단계에서만 나온다.
 import { Builder, NameWrite } from '../../play/hangul';
+import { isLetterLevel } from '../../core/letters';
 import { hasPics, picFaces, type SymGame } from './common';
 import { buildable, SymCook, SymWordBuild } from './build';
 import { SymHunt, SymOrder } from './find';
-import { SymFishing, SymKeys, SymLearn, SymListen } from './listen';
+import { SymFishing, SymKeys, SymLearn, SymListen, SymWho } from './listen';
 import { SymFirst, SymPairs, SymPic, SymSame, SymShadow } from './match';
 import { SymAbc } from './abc';
 import { SymMemory } from './memory';
@@ -14,6 +15,7 @@ export const SYM_GAMES: SymGame[] = [
   { id: 'learn', title: '배우기', desc: '보고 들어요', pic: 'books', color: '#2fb3c6', kind: 'learn', Play: SymLearn },
   { id: 'listen', title: '듣고 찾기', desc: '잘 듣고 고르기', pic: 'balloon', color: '#ff5c8a', kind: 'listen', Play: SymListen },
   { id: 'fishing', title: '낚시 놀이', desc: '헤엄치는 물고기 낚기', pic: 'fishingpole', color: '#ff6fae', kind: 'listen', Play: SymFishing },
+  { id: 'who', title: '누가 맞을까?', desc: '글자 이름 맞히기', pic: 'rabbit', color: '#f0a800', kind: 'listen', ok: isLetterLevel, Play: SymWho },
   { id: 'first', title: '첫소리 찾기', desc: '그림의 첫 글자', pic: 'ear', color: '#33c597', kind: 'match', ok: (lv) => hasPics(lv, 3), Play: SymFirst },
   { id: 'pic', title: '그림 찾기', desc: '글자에 맞는 그림', pic: 'picture', color: '#f0a800', kind: 'match', ok: (lv) => hasPics(lv) && !picFaces(lv), Play: SymPic },
   { id: 'same', title: '똑같은 글자', desc: '같은 모양 찾기', pic: 'twohearts', color: '#e05a9a', kind: 'match', ok: (lv) => lv.kind === 'letter' && !lv.lower, Play: SymSame },

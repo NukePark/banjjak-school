@@ -2,6 +2,7 @@
 import { sfx, say } from '../core/audio';
 import { callName } from '../core/korean';
 import { nameCall } from '../core/name';
+import { guideLevel, nextWorld } from '../core/letters';
 import { pick } from '../core/random';
 import { childName, state, today } from '../core/store';
 import { stampDays, timeUp } from '../core/usage';
@@ -12,6 +13,7 @@ import { curLevel, gameOf, WORLD_IDS, worldDef } from '../games/worlds';
 import { CharacterView } from '../ui/CharacterView';
 import { Dialog, Pic, StarIcon } from '../ui/bits';
 import { IconPlay } from '../ui/icons';
+import { openMap } from '../play/world';
 import { closeModal, go, goWorld, openModal, type World } from '../ui/router';
 import { RIDES } from '../village/data';
 import { HeartGift } from '../village/hearts';
@@ -24,12 +26,12 @@ const WORLD_FACE: Record<World, { big: string; cls: string }> = {
   eng: { big: 'A B C', cls: 'w-eng' },
 };
 
-/** 오늘의 모험: 나라를 번갈아 권한다 (방금 한 나라의 다음 나라) */
+/** 오늘의 모험: 지금 외우는 글자의 나라를 먼저 권하고 숫자 나라와 번갈아 간다. 한글·영어는 아직 못 외운 첫 단계로 데려간다 */
 function nextAdventure() {
-  const last = WORLD_IDS.indexOf(state.value.lastWorld as World);
-  const world = WORLD_IDS[(last + 1) % WORLD_IDS.length];
+  const world = nextWorld();
   const def = worldDef(world);
-  const lv = curLevel(def);
+  const n = world === 'num' ? def.level() : guideLevel(world, def.level());
+  const lv = def.levels.find((l) => l.n === n) ?? curLevel(def);
   const map = state.value.maps[mapKey(world, lv.n)];
   const node = map && map.cleared < map.nodes.length ? gameOf(def, map.nodes[map.cleared]) : undefined;
   return { world, def, lv, pic: node?.pic ?? 'castle' };
@@ -129,7 +131,7 @@ export function Home() {
         <HeartGift ch={ch} />
       </div>
       <div class="home-side">
-        <button class="adv-cta" aria-label="오늘의 모험" onClick={() => { sfx.pop(); goWorld(adv.world); if (!timeUp()) say(LINES.todayAdventure); }}>
+        <button class="adv-cta" aria-label="오늘의 모험" onClick={() => { sfx.pop(); adv.def.setLevel(adv.lv.n); openMap(adv.world); goWorld(adv.world); if (!timeUp()) say(LINES.todayAdventure); }}>
           <span class="adv-pic"><Pic id={rest ? 'fullmoon' : adv.pic} size="md" /></span>
           <span class="adv-text"><b>오늘의 모험</b><span>{adv.def.title} · {adv.lv.n}단계</span></span>
           <span class="adv-go"><IconPlay size={40} /></span>

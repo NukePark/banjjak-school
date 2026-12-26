@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import './styles/theme.css';
 import './styles/app.css';
+import './styles/letters.css';
 import './styles/village.css';
 import { loadState } from './core/store';
 import { initPwa } from './core/pwa';
