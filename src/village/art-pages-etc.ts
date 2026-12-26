@@ -40,7 +40,7 @@ const HAT: [number, number, number, number] = [198, 82, 1, -10];
 
 const snowman: ArtPage = {
   id: 'etc1', name: '눈사람', en: 'snowman', cost: 0,
-  key: ['sky', 'pink', 'purple', 'orange', 'green', 'blue'],
+  key: ['white', 'pink', 'purple', 'orange', 'green', 'sky'],
   regions: [
     reg('bg', 6, BG, 36, 36),
     reg('treeL', 5, 'M52 146L80 198L68 198L92 258L12 258L36 198L24 198Z', 52, 232),

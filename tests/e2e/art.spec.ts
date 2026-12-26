@@ -65,6 +65,18 @@ test('마음대로: 색을 골라 칸을 칠하면 다시 켜도 남고, 지우�
   await noOverflow(page);
   await (await card(page, 'butterfly')).click();
   await noOverflow(page);
+  // 색 단추 30개(색깔 18 + 특별 물감 12)가 모두 화면 안에 있다 (스크롤해야 보이는 색은 아이가 못 찾는다)
+  await expect(page.locator('.art-palette .art-sw')).toHaveCount(30);
+  for (const b of await page.locator('.art-palette .art-sw').all()) {
+    const r = (await b.boundingBox())!;
+    expect(r.y + r.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(r.width).toBeGreaterThanOrEqual(64);
+  }
+  // 흰색도 칠한 것으로 친다 (안 칠한 칸 #fff 과는 다른 색)
+  await page.locator('.art-sw[data-paint=white]').click();
+  await tap(page, 'butterfly', 'wingUL');
+  await expect(region(page, 'wingUL')).toHaveAttribute('data-fill', 'white');
+  await expect(region(page, 'wingUL')).not.toHaveAttribute('fill', '#fff');
   await page.locator('.art-sw[data-paint=blue]').click();
   await tap(page, 'butterfly', 'wingUL');
   await expect(region(page, 'wingUL')).toHaveAttribute('data-fill', 'blue');
@@ -213,7 +225,7 @@ test('모든 그림: 칸마다 숫자 자리를 누르면 그 칸이 칠해진�
   }
 });
 
-test('일곱 색 무지개: 숫자가 8까지 있어도 색 단추가 한 화면에 들어가고, 띠마다 제 색으로 칠해진다', async ({ page }) => {
+test('일곱 색 무지개: 숫자가 9까지 있어도 색 단추가 한 화면에 들어가고, 띠마다 제 색으로 칠해진다', async ({ page }) => {
   const rb = ART_PAGES.find((p) => p.id === 'rb1')!;
   expect(rb.cost).toBe(0);
   const col = byNumber(rb);
@@ -223,9 +235,9 @@ test('일곱 색 무지개: 숫자가 8까지 있어도 색 단추가 한 화면
   await expect(page.locator('.art-group').first()).toHaveAttribute('data-group', 'rainbow'); // 무지개 묶음이 맨 앞, 처음부터 열려 있다
   await (await card(page, 'rb1')).click();
   await page.getByRole('tab', { name: '숫자대로' }).click();
-  await expect(page.locator('.art-sw.big')).toHaveCount(8);
+  await expect(page.locator('.art-sw.big')).toHaveCount(9);
   await noOverflow(page);
-  // 색 단추 여덟 개가 모두 화면 안에 있다 (아래로 넘어가 스크롤해야 하면 아이가 못 찾는다)
+  // 색 단추 아홉 개가 모두 화면 안에 있다 (아래로 넘어가 스크롤해야 하면 아이가 못 찾는다)
   const view = page.viewportSize()!;
   for (const b of await page.locator('.art-sw.big').all()) {
     const r = (await b.boundingBox())!;

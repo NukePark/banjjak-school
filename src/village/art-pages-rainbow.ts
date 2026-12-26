@@ -1,16 +1,16 @@
 // 색칠 그림 — 무지개 12장. 모두 이 앱을 위해 새로 그린 것(400×300).
-// 일곱 색(빨강·주황·노랑·초록·하늘색·파랑·보라)을 한 칸씩 칠하는 그림이라 숫자가 7~8까지 있다(다른 묶음은 6까지).
+// 일곱 색(빨강·주황·노랑·초록·파랑·남색·보라)을 한 칸씩 칠하는 그림이라 숫자가 9까지 있다(다른 묶음은 6까지). 8 = 분홍(구름·하트), 9 = 하늘색(하늘).
 // 띠·줄무늬는 두께를 20 넘게 그린다(아이 손가락). 하트·나비처럼 모양 안에 줄무늬를 넣을 때는
 // 줄무늬 네모를 먼저 깔고, 그 모양으로 구멍을 낸 바탕(hole)을 맨 위에 덮는다.
 // 점검: npx tsx scripts/art-check.ts src/village/art-pages-rainbow.ts
 
 import { f, R, put, HEART, CLOUD, FLAME, star, bloom, mir, BG, reg, cir, ell, box, eye, smile, line, dot, rays, type ArtPage, type ArtRegion } from './art-kit';
 
-/** 무지개 일곱 색: 숫자 1~7 (빨·주·노·초·파·남·보 순서. 하늘색이 '파', 파랑이 '남' 자리) */
-const SEVEN = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple'];
-/** 여덟째 색은 분홍 (구름·하트 같은 곁들임) */
-const EIGHT = [...SEVEN, 'pink'];
-const SKY = 5, PINK = 8;
+/** 무지개 일곱 색: 숫자 1~7 (빨·주·노·초·파·남·보) */
+const SEVEN = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'purple'];
+/** 여덟째는 분홍(구름·하트 같은 곁들임), 아홉째는 하늘색(하늘 바탕) */
+const NINE = [...SEVEN, 'pink', 'sky'];
+const PINK = 8, SKY = 9;
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 /** 띠 하나: 가운데 (cx, cy), 바깥 반지름 (rx1, ry1), 안쪽 반지름 (rx2, ry2), 각도 a0~a1 (0 = 오른쪽, 90 = 위, 180 = 왼쪽) */
@@ -55,7 +55,7 @@ const beams = (cx: number, cy: number, r1: number, r2: number, degs: number[]) =
 const FLOOR = puffs([8, 72, 128, 170, 230, 272, 328, 392], 268, [34, 30, 24, 60, 24, 30, 34]) + 'L392 272Q392 292 372 292L28 292Q8 292 8 272Z';
 const rb1: ArtPage = {
   id: 'rb1', name: '일곱 빛깔 무지개', en: 'seven-color rainbow', cost: 0,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 30, 118),
     ...bow({ cx: 200, cy: 264, rx: 184, ry: 236, wx: 21, wy: 29 }),
@@ -70,7 +70,7 @@ const rb1: ArtPage = {
 
 const rb2: ArtPage = {
   id: 'rb2', name: '해님과 무지개', en: 'sun and rainbow', cost: 2,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 364, 156),
     ...bow({ cx: 8, cy: 292, rx: 360, ry: 264, wx: 40, wy: 29, a0: 0, a1: 90, at: [45, 45, 45, 45, 45, 45, 60] }),
@@ -85,7 +85,7 @@ const rb2: ArtPage = {
 
 const rb3: ArtPage = {
   id: 'rb3', name: '무지개 언덕', en: 'rainbow over the hills', cost: 2,
-  key: [...SEVEN, 'lime'],
+  key: [...SEVEN, 'lime', 'sky'],
   regions: [
     reg('bg', SKY, BG, 28, 124),
     ...bow({ cx: 392, cy: 262, rx: 364, ry: 234, wx: 40, wy: 26, a0: 90, a1: 180, at: 130 }),
@@ -105,7 +105,7 @@ const rb3: ArtPage = {
 const DROPS = [262, 240, 270, 248, 274, 244, 264];
 const rb4: ArtPage = {
   id: 'rb4', name: '무지개 비', en: 'rainbow rain', cost: 3,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 28, 36),
     cir('sun', 3, 340, 50, 26, [345, 40]),
@@ -122,7 +122,7 @@ const crayon = (x: number, top: number) =>
   `M${x - 20} 262L${x - 20} ${top + 58}L${x - 9} ${top + 14}Q${x} ${top - 8} ${x + 9} ${top + 14}L${x + 20} ${top + 58}L${x + 20} 262Z`;
 const rb5: ArtPage = {
   id: 'rb5', name: '일곱 색깔 크레파스', en: 'seven crayons', cost: 3,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 226, 38),
     ...TOPS.map((t, i) => reg('crayon' + (i + 1), i + 1, crayon(44 + i * 52, t), 44 + i * 52, 150)),
@@ -140,7 +140,7 @@ const HEART_BACK = 'M0 19C32 -2 25 -22 11 -22C4 -22 0 -17 0 -12C0 -17 -4 -22 -11
 const HS = 6.2, HX = 200, HY = 158, HW = 40.4;
 const rb6: ArtPage = {
   id: 'rb6', name: '무지개 하트', en: 'rainbow heart', cost: 3,
-  key: EIGHT,
+  key: NINE,
   regions: [
     ...SEVEN.map((_, i) => reg('stripe' + (i + 1), i + 1, R(f(HX - 3.5 * HW + i * HW), 16, HW, 268, 0), f(HX - 3 * HW + i * HW + (i === 0 ? 5 : i === 6 ? -5 : 0)), [104, 112, 124, 150, 124, 112, 104][i])),
     reg('bg', SKY, hole(put(HEART_BACK, HX, HY, HS)), 28, 150),
@@ -154,7 +154,7 @@ const rb6: ArtPage = {
 
 const rb7: ArtPage = {
   id: 'rb7', name: '무지개 계단', en: 'rainbow stairs', cost: 4,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 250, 84),
     ...SEVEN.map((_, i) => box('step' + (i + 1), i + 1, 20 + i * 50, 250 - i * 28, 50, 34 + i * 28, 6, [45 + i * 50, 270 - i * 28])),
@@ -170,10 +170,10 @@ const UX = (j: number) => 50 + (j * 300) / 7;
 /** 우산살 j 위의 점 (t = 0 꼭대기 ~ 1 아래 끝) */
 const rib = (j: number, t: number) => f(200 * (1 - t) ** 2 + 2 * (1 - t) * t * UX(j) + UX(j) * t * t);
 const panel = (j: number) => `M200 24Q${f(UX(j))} 24 ${f(UX(j))} 170Q${f((UX(j) + UX(j + 1)) / 2)} 150 ${f(UX(j + 1))} 170Q${f(UX(j + 1))} 24 200 24Z`;
-const drop = (id: string, x: number, y: number) => reg(id, 6, put(FLAME, x, y, 1.8), x, y + 3);
+const drop = (id: string, x: number, y: number) => reg(id, 5, put(FLAME, x, y, 1.8), x, y + 3);
 const rb8: ArtPage = {
   id: 'rb8', name: '무지개 우산', en: 'rainbow umbrella', cost: 4,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 30, 36),
     reg('handle', PINK, 'M190 150L210 150L210 244A10 10 0 0 0 230 244L230 240Q230 232 240 232Q250 232 250 240L250 244A30 30 0 0 1 190 244Z', 200, 204),
@@ -187,7 +187,7 @@ const rb8: ArtPage = {
 
 const rb9: ArtPage = {
   id: 'rb9', name: '무지개 케이크', en: 'rainbow cake', cost: 4,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 36, 150),
     ell('plate', PINK, 200, 264, 174, 22, 0, [342, 266]),
@@ -207,7 +207,7 @@ const BUTTERFLY = WING + rev(mir(WING)).replace(/^M[-\d. ]+/, '') + 'Z';
 const SH = 35.6;
 const rb10: ArtPage = {
   id: 'rb10', name: '무지개 나비', en: 'rainbow butterfly', cost: 5,
-  key: EIGHT,
+  key: NINE,
   regions: [
     ...SEVEN.map((_, i) => reg('stripe' + (i + 1), i + 1, R(24, f(22 + i * SH), 352, SH, 0), [110, 76, 82, 142, 100, 100, 122][i], f(22 + (i + 0.5) * SH + (i === 0 ? 4 : i === 6 ? -3 : 0)))),
     reg('bg', SKY, hole(BUTTERFLY), 200, 270),
@@ -224,7 +224,7 @@ const FX = 200, FY = 116;
 const petal = (i: number, d: number) => { const a = (Math.PI * 2 * i) / 7 - Math.PI / 2; return [f(FX + Math.cos(a) * d), f(FY + Math.sin(a) * d)] as [number, number]; };
 const rb11: ArtPage = {
   id: 'rb11', name: '무지개 꽃', en: 'rainbow flower', cost: 5,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 36, 140),
     cir('sun', 3, 52, 54, 24),
@@ -247,7 +247,7 @@ const SX = 152, SY = 148;
 const RINGS = [124, 103, 82, 62, 42, 18];
 const rb12: ArtPage = {
   id: 'rb12', name: '무지개 달팽이', en: 'rainbow snail', cost: 5,
-  key: EIGHT,
+  key: NINE,
   regions: [
     reg('bg', SKY, BG, 300, 30),
     reg('body', 7, 'M36 278Q30 256 58 254L286 254C300 232 306 196 338 190C372 186 386 212 374 236C366 252 368 266 374 276Q376 288 362 288L50 288Q38 288 36 278Z', 300, 271),

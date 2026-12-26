@@ -56,22 +56,24 @@ describe('색칠 그림', () => {
     expect(where('flower')).toBe('flower');
   });
   it('무지개 묶음의 새 그림은 일곱 색(빨주노초파남보)을 한 칸씩 칠한다', () => {
-    const seven = ['red', 'orange', 'yellow', 'green', 'sky', 'blue', 'purple'];
+    const seven = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'purple'];
     expect(RAINBOW_PAGES).toHaveLength(12);
     for (const p of RAINBOW_PAGES) {
       expect(p.key.slice(0, 7), p.id).toEqual(seven);
       // 숫자 1~7마다 그 색의 띠(줄무늬·꽃잎…)가 하나씩
       for (let n = 1; n <= 7; n++) expect(p.regions.some((r) => r.n === n), `${p.id}/${n}`).toBe(true);
+      expect(p.key[8], p.id).toBe('sky'); // 아홉째는 하늘 바탕
+      expect(p.regions.find((r) => r.id === 'bg')?.n, p.id).toBe(9);
     }
     // 숫자가 6을 넘는 그림은 무지개 묶음에만 있다
     for (const p of ART_PAGES) if (p.key.length > 6) expect(groupOfPage(p.id)?.id, p.id).toBe('rainbow');
   });
-  it('칸 id가 겹치지 않고, 길은 닫혀 있고, 숫자는 1~6(무지개는 8까지)에서 빠짐없이 쓴다', () => {
+  it('칸 id가 겹치지 않고, 길은 닫혀 있고, 숫자는 1~6(무지개는 9까지)에서 빠짐없이 쓴다', () => {
     for (const p of ART_PAGES) {
       expect(p.regions.length, p.id).toBeGreaterThanOrEqual(8);
       expect(p.regions.length, p.id).toBeLessThanOrEqual(18);
       uniq(p.regions.map((r) => r.id));
-      expect(p.key.length, p.id).toBeLessThanOrEqual(8);
+      expect(p.key.length, p.id).toBeLessThanOrEqual(9);
       uniq(p.key);
       for (const id of p.key) expect(ART_COLORS.some((c) => c.id === id), `${p.id}/${id}`).toBe(true);
       for (const r of p.regions) {
@@ -104,9 +106,12 @@ describe('색칠 그림', () => {
 });
 
 describe('물감', () => {
-  it('공짜 색 12가지, 특별 물감은 별로 사고 무늬가 있다', () => {
+  it('공짜 색 18가지(남색·흰색·검정도 있다), 특별 물감은 별로 사고 무늬가 있다', () => {
     uniq(ALL_PAINTS.map((p) => p.id));
-    expect(ART_COLORS).toHaveLength(12);
+    expect(ART_COLORS).toHaveLength(18);
+    for (const id of ['indigo', 'white', 'black']) expect(ART_COLORS.some((c) => c.id === id), id).toBe(true);
+    expect(ART_COLORS.find((c) => c.id === 'white')!.hex).not.toBe('#ffffff'); // 안 칠한 칸과 구별된다
+    expect(ALL_PAINTS.length % 10).toBe(0); // 색 단추가 줄을 꽉 채운다 (가로 화면 5개씩, 세로 화면 10개씩)
     for (const c of ART_COLORS) { expect(c.cost).toBe(0); expect(c.hex, c.id).toMatch(/^#[0-9a-f]{6}$/); }
     for (const p of ART_PAINTS) {
       expect(p.cost, p.id).toBeGreaterThan(0);

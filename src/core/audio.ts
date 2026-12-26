@@ -342,52 +342,66 @@ function tone(fs: number[], dur = 0.12, type: OscillatorType = 'sine') {
     o.stop(s + dur * 1.9);
   });
 }
+/* ---------- 놀이공원 "꺄아~!" ---------- */
+
 /**
- * 놀이 기구를 탈 때 "꺄아~!" 하고 지르는 신난 소리. 아이 셋이 조금씩 다른 높이로, 조금씩 어긋나게 지른다.
- * k에 따라 모양이 바뀐다: 0 = 확 올라가 길게("꺄아~"), 1 = 쭉 올라가는("위이~!"), 2 = 올라갔다 내려오는("우와아~")
+ * 놀이 기구를 탈 때 지르는 신난 소리. 기계로 만든 소리는 "꺄"처럼 들리지 않아(부모 제보),
+ * 앱 목소리 모델이 실제로 "꺄아아!" 하고 지른 소리 세 가지를 파일로 넣었다(public/sfx/squeal-*.wav, scripts/make-squeal.py).
+ */
+const SQUEALS = 3;
+const squealBuf: (AudioBuffer | null)[] = [];
+let squealReady: Promise<void> | null = null;
+/** 놀이공원에 들어갈 때 미리 읽어 둔다 (첫 소리가 늦지 않게) */
+export function preloadSqueals(): Promise<void> {
+  const ac = ctx();
+  if (!ac) return Promise.resolve();
+  squealReady ??= Promise.all(Array.from({ length: SQUEALS }, async (_, i) => {
+    try {
+      const r = await fetch(`${base}sfx/squeal-${i}.wav`);
+      if (!r.ok) throw new Error(String(r.status));
+      const data = await r.arrayBuffer();
+      // 오래된 사파리는 decodeAudioData가 Promise를 돌려주지 않는다
+      squealBuf[i] = await new Promise<AudioBuffer>((ok, no) => { ac.decodeAudioData(data, ok, no)?.catch?.(no); });
+    } catch (e) {
+      console.warn('꺄아 소리를 못 읽음', i, e);
+      squealBuf[i] = null;
+    }
+  })).then(() => {
+    if (!squealBuf.some(Boolean)) squealReady = null; // 하나도 못 읽었으면 다음에 다시
+  });
+  return squealReady;
+}
+/** 지금 나는 중인 "꺄아" 소리 (화면을 나가면 끊는다) */
+const squealing = new Set<AudioBufferSourceNode>();
+/**
+ * "꺄아~!" 한 번. k마다 다른 소리(셋 가운데 하나)이고, 같은 소리도 친구마다 목소리 높이가 조금씩 다르다.
  */
 function squeal(k = 0) {
   if (!state.value.settings.sfx) return;
   if (!micStop) setAudioSession('playback');
   const ac = ctx();
   if (!ac) return;
-  const shape = ((k % 3) + 3) % 3;
-  const out = ac.createGain();
-  out.gain.value = 0.3;
-  out.connect(ac.destination);
-  for (let v = 0; v < 3; v++) {
-    const t = ac.currentTime + 0.02 + v * 0.07 + Math.random() * 0.05;
-    const top = [1050, 1200, 920][shape] * [1, 1.19, 0.84][v] * (0.97 + Math.random() * 0.06);
-    const dur = [0.85, 0.7, 1.0][shape] + Math.random() * 0.15;
-    const o = ac.createOscillator(), lfo = ac.createOscillator(), wob = ac.createGain(), g = ac.createGain();
-    o.type = 'sawtooth';
-    const fq = o.frequency;
-    fq.setValueAtTime(top * (shape === 1 ? 0.5 : 0.6), t);
-    if (shape === 0) { fq.exponentialRampToValueAtTime(top, t + 0.1); fq.setValueAtTime(top, t + dur * 0.55); fq.exponentialRampToValueAtTime(top * 0.82, t + dur); }
-    else if (shape === 1) { fq.exponentialRampToValueAtTime(top, t + dur * 0.8); fq.exponentialRampToValueAtTime(top * 0.94, t + dur); }
-    else { fq.exponentialRampToValueAtTime(top, t + dur * 0.35); fq.exponentialRampToValueAtTime(top * 0.55, t + dur); }
-    // 목소리처럼 살짝 떨린다
-    lfo.frequency.value = 6.5 + v * 1.3;
-    wob.gain.setValueAtTime(0, t);
-    wob.gain.linearRampToValueAtTime(top * 0.035, t + 0.3);
-    lfo.connect(wob);
-    wob.connect(fq);
-    // 입 모양 "아": 울림 두 군데만 남긴다 (톱니 소리의 거친 맛을 덜어 낸다)
-    [[1150, 2.2, 1], [2900, 3, 0.4]].forEach(([hz, q, amp]) => {
-      const bp = ac.createBiquadFilter(), a = ac.createGain();
-      bp.type = 'bandpass'; bp.frequency.value = hz; bp.Q.value = q;
-      a.gain.value = amp;
-      o.connect(bp); bp.connect(a); a.connect(g);
-    });
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.05);
-    g.gain.setValueAtTime(0.5, t + dur * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(out);
-    o.start(t); lfo.start(t);
-    o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-  }
-  setTimeout(() => { try { out.disconnect(); } catch { /* 없음 */ } }, 1800);
+  const i = ((Math.floor(k) % SQUEALS) + SQUEALS) % SQUEALS;
+  const asked = ac.currentTime;
+  preloadSqueals().then(() => {
+    const buf = squealBuf[i] ?? squealBuf.find(Boolean);
+    // 읽느라 늦어졌으면 내지 않는다 (엉뚱한 때에 나오지 않게)
+    if (!buf || ac.currentTime - asked > 0.6 || !state.value.settings.sfx) return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf;
+    src.playbackRate.value = [1, 1.06, 0.95, 1.03][Math.floor(Math.random() * 4)];
+    g.gain.value = 1.3;
+    src.connect(g);
+    g.connect(ac.destination);
+    squealing.add(src);
+    src.onended = () => { squealing.delete(src); try { g.disconnect(); } catch { /* 없음 */ } };
+    src.start();
+  });
+}
+/** 나는 중인 "꺄아" 소리를 끊는다 (놀이 기구에서 나갈 때) */
+export function hushSqueals() {
+  for (const s of squealing) { try { s.stop(); } catch { /* 없음 */ } }
+  squealing.clear();
 }
 export const sfx = {
   ok: () => tone([660, 880, 1320]),

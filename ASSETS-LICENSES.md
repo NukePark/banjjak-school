@@ -139,6 +139,7 @@
 |---|---|---|---|
 | 읽어 주는 목소리 3,368개 | `assets/audio/*.mp3` (앱에는 `packs/audio-*.bin` 묶음으로) | Supertonic 3(https://huggingface.co/Supertone/supertonic-3, 2026-12-25 받음)의 기본 목소리 F2로 이 PC에서 생성 (`npm run assets:audio`), 소리 크기 통일 | 모델은 OpenRAIL-M(만든 소리의 권리는 주장하지 않음, AI가 만들었다고 밝혀야 함 → 부모 설정에 안내), 코드는 MIT. 모델 파일은 앱·저장소에 넣지 않는다. |
 | 효과음 | 코드 (`src/core/audio.ts`) | Web Audio로 직접 만든 소리 | 외부 파일 없음 |
+| 놀이공원 "꺄아~!" 소리 3개 | `public/sfx/squeal-*.wav` | Supertonic 3의 기본 목소리 F4로 이 PC에서 생성 (`uv run scripts/make-squeal.py`, 2026-12-26). AI가 만든 소리 | 읽어 주는 목소리와 같음 (OpenRAIL-M) |
 
 ## 음악 (음악실)
 

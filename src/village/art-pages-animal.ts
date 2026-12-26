@@ -67,7 +67,7 @@ const giraffe: ArtPage = {
 
 const panda: ArtPage = {
   id: 'ani2', name: '판다', en: 'panda', cost: 2,
-  key: ['gray', 'purple', 'pink', 'green', 'lime', 'sky'],
+  key: ['white', 'black', 'pink', 'green', 'lime', 'sky'],
   regions: [
     reg('bg', 6, BG, 200, 275),
     box('stalkL', 4, 24, 22, 32, 256, 12, [40, 150]), box('stalkR', 4, 344, 22, 32, 256, 12, [360, 150]),
@@ -275,7 +275,7 @@ const squirrel: ArtPage = {
 
 const ladybug: ArtPage = {
   id: 'ani9', name: '무당벌레', en: 'ladybug', cost: 5,
-  key: ['red', 'purple', 'green', 'pink', 'yellow', 'sky'],
+  key: ['red', 'black', 'green', 'pink', 'yellow', 'sky'],
   regions: [
     reg('bg', 6, BG, 36, 150),
     cir('sun', 5, 56, 56, 26),

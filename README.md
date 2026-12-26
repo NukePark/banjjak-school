@@ -24,6 +24,7 @@ npm run build && npm run test:e2e   # 아이패드 화면 크기 WebKit 점검 (
 | `python scripts/fetch-photos.py` | `src/content/photos.json` 목록의 실물 사진(위키미디어 공용)을 받아 줄인다 (Pillow 필요) |
 | `npm run assets:fonts` | 글꼴을 받아 필요한 글자만 남긴다 (Python + `pip install fonttools brotli`) |
 | `npm run assets:audio` | 앱이 읽는 문장을 모두 mp3로 만들고 소리 크기를 똑같이 맞춘다 (AI 목소리 Supertonic 3, `uv` 필요, 처음 한 번 모델 약 400MB 받음). 이상하게 들리는 말은 `scripts/voice-fixes.json`에 적고 `-- --all`로 다시. 문장을 추가·수정한 뒤 실행 |
+| `uv run scripts/make-squeal.py` | 놀이공원에서 타는 동안 나는 "꺄아~!" 소리 세 개(`public/sfx/squeal-*.wav`)를 다시 만든다. 다른 소리로 바꾸려면 파일 안의 `PICKS`(읽을 글·목소리·씨앗)를 고친다 |
 | `npm run assets:icons` | 앱 아이콘 PNG를 만든다 |
 | `npm run assets:pack` | 음성·그림을 묶음 파일(`public/packs/`)로 합친다. `dev`·`build` 때 자동 실행 |
 

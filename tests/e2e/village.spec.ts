@@ -169,6 +169,25 @@ test('놀이공원: 별을 넣어 다 지으면 입장료를 내고 타고, 별�
   await noOverflow(page);
 });
 
+test('놀이공원: "꺄아~!" 소리 파일 세 개가 앱에 들어 있다', async ({ page }) => {
+  // 테스트용 WebKit에는 Web Audio가 없어 재생은 못 본다. 파일이 제대로 실려 있는지만 본다 (모양은 tests/unit/sfx.test.ts)
+  await openWith(page, { stars: 5, park: { slide: 10 } });
+  await visit(page, 'park');
+  const heads = await page.evaluate(() => Promise.all([0, 1, 2].map(async (i) => {
+    const r = await fetch(`sfx/squeal-${i}.wav`);
+    const b = new Uint8Array(await r.arrayBuffer());
+    return { ok: r.ok, size: b.length, tag: String.fromCharCode(...b.slice(0, 4), ...b.slice(8, 12)) };
+  })));
+  for (const h of heads) { expect(h.ok).toBe(true); expect(h.tag).toBe('RIFFWAVE'); expect(h.size).toBeGreaterThan(20_000); }
+  // 소리 엔진이 없어도 타는 데는 문제가 없다
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.locator('[data-ride=slide]').click();
+  await page.getByRole('button', { name: /출발/ }).click();
+  await page.waitForTimeout(2600);
+  expect(errors).toEqual([]);
+});
+
 test('놀이공원: 값을 낮추기 전에 넣어 둔 별은 그대로 세고, 입장료가 모자라면 출발하지 않는다', async ({ page }) => {
   // 회전목마에 별 15개를 넣어 둔 예전 기록(그때는 40개) → 이제 다 지은 것. 대관람차는 입장료가 2개
   await openWith(page, { stars: 1, park: { carousel: 15, ferris: 80 } });

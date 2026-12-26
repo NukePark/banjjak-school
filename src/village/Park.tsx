@@ -1,7 +1,7 @@
 // 놀이공원: 별을 다섯 개씩 넣어 놀이 기구를 짓고, 다 지으면 탈 때마다 별(입장료)을 내고 친구들을 태운다
 import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { say, sfx } from '../core/audio';
+import { hushSqueals, preloadSqueals, say, sfx } from '../core/audio';
 import { sino } from '../core/korean';
 import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
@@ -19,6 +19,7 @@ export function Park() {
   const s = state.value;
   const [ride, setRide] = useState<string | null>(null);
   useEffect(() => { if (!ride) say(LINES.villagePark); }, [!ride]);
+  useEffect(() => { void preloadSqueals(); }, []);
   if (ride) return <RideView key={ride} r={rideById(ride)} back={() => setRide(null)} />;
   return (
     <>
@@ -48,7 +49,7 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
   const later = (ms: number, fn: () => void) => { timers.current.push(setTimeout(fn, ms)); };
   useEffect(() => {
     say(r.name, ...(ok ? [] : [LINES.buildIt]));
-    return () => timers.current.forEach(clearTimeout);
+    return () => { timers.current.forEach(clearTimeout); hushSqueals(); };
   }, []);
 
   const pay = () => {
@@ -69,16 +70,17 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
     sfx.tune();
     if (r.id === 'fireworks') {
       say(LINES.tapSky);
-      later(5200, () => { sfx.squeal(2); say(LINES.whee2); });
+      later(5200, () => sfx.squeal(2));
+      later(6200, () => say(LINES.whee2));
     } else {
       say(LINES.rideGo);
-      // 타는 동안 "꺄아~!" 소리가 몇 번 난다 (말과 겹치지 않게 사이사이에)
+      // 타는 동안 "꺄아~!" 소리가 네 번 난다 (가장 긴 소리가 1.6초라, 말과 겹치지 않게 사이를 둔다)
       const k = Math.floor(Math.random() * 3);
-      later(2300, () => sfx.squeal(k));
-      later(4200, () => sfx.squeal(k + 1));
-      later(5600, () => say([LINES.whee, LINES.whee2, LINES.whee3][k]));
+      later(2200, () => sfx.squeal(k));
+      later(4000, () => sfx.squeal(k + 1));
+      later(5900, () => say([LINES.whee, LINES.whee2, LINES.whee3][k]));
       later(7900, () => sfx.squeal(k + 2));
-      later(9600, () => sfx.squeal(k));
+      later(9400, () => sfx.squeal(k));
     }
     later(11000, () => setRun(false));
   };

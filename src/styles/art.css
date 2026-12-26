@@ -29,14 +29,15 @@
 .art .art-card.locked .art-foot b { color: var(--soft); }
 
 /* ----- 색칠하기 ----- */
-.art-work { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 16px; align-items: start; }
+/* 색 단추는 30개(색깔 18 + 특별 물감 12): 가로 화면은 다섯 줄씩 여섯 줄, 세로 화면은 열 개씩 세 줄 */
+.art-work { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 14px; align-items: start; }
 .art .art-paper { justify-self: center; width: min(100%, max(380px, calc((100dvh - 216px) * 4 / 3))); padding: 10px; border-radius: var(--r-lg); background: var(--art-paper); box-shadow: var(--sh-2); }
 .art .art-canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 22px; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .art .art-canvas text, .art .art-icon text { font-family: 'Jua', system-ui, sans-serif; }
-.art .art-side { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-1); }
-.art .art-palette { display: grid; grid-template-columns: repeat(4, 64px); gap: 10px 8px; justify-content: space-between; }
+.art .art-side { display: flex; flex-direction: column; gap: 14px; padding: 14px 12px; border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-1); }
+.art .art-palette { display: grid; grid-template-columns: repeat(5, 64px); gap: 10px 0; justify-content: space-between; }
 .art .art-sw { position: relative; width: 64px; height: 64px; padding: 0; border-radius: 50%; background: var(--c, #fff); isolation: isolate;
-  box-shadow: inset 0 -6px 0 rgba(60, 20, 90, .16), inset 0 5px 0 rgba(255, 255, 255, .38), 0 0 0 3px #fff, 0 0 0 5px #e4dbfa; transition: transform .2s var(--spring), box-shadow .2s var(--ease); }
+  box-shadow: inset 0 -6px 0 rgba(60, 20, 90, .16), inset 0 5px 0 rgba(255, 255, 255, .38), 0 0 0 2px #fff, 0 0 0 4px #e4dbfa; transition: transform .2s var(--spring), box-shadow .2s var(--ease); }
 .art .art-sw:active { transform: scale(.92); }
 .art .art-sw.on { transform: scale(1.1); z-index: 1; box-shadow: inset 0 -6px 0 rgba(60, 20, 90, .16), inset 0 5px 0 rgba(255, 255, 255, .38), 0 0 0 4px #fff, 0 0 0 8px var(--art-ink); }
 .art .art-dot { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; z-index: -1; }
@@ -49,7 +50,7 @@
 .art .art-sw.big.hint { animation: art-hint .7s var(--ease) 3; }
 .art .art-sw.big.done:not(.on) { opacity: .6; }
 .art .art-check { position: absolute; top: -4px; right: -4px; width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: #fff; font-size: 22px; line-height: 34px; text-align: center; box-shadow: 0 2px 0 var(--mint-d); }
-/* 숫자가 7~8까지 있는 그림(일곱 색 무지개): 단추를 조금 줄여 세 줄에 넣는다 */
+/* 숫자가 9까지 있는 그림(일곱 색 무지개): 단추를 조금 줄여 세 개씩 세 줄에 넣는다 */
 .art .art-palette.nums.many { grid-template-columns: repeat(3, 88px); gap: 12px 8px; }
 .art .art-palette.nums.many .art-sw.big { width: 88px; height: 88px; }
 .art .art-palette.nums.many .art-sw.big b { width: 48px; height: 48px; font-size: 32px; line-height: 48px; }
@@ -93,15 +94,13 @@
 @media (orientation: portrait), (max-width: 860px) {
   .art-work { grid-template-columns: minmax(0, 1fr); }
   .art .art-paper { width: min(100%, max(380px, calc((100dvh - 566px) * 4 / 3 + 20px))); }
-  .art .art-palette { grid-template-columns: repeat(8, 64px); }
+  .art .art-palette { grid-template-columns: repeat(10, 64px); }
   .art .art-palette.nums { grid-template-columns: repeat(6, 96px); gap: 10px; }
   .art .art-sw.big { width: 96px; height: 96px; }
-  .art .art-palette.nums.many { grid-template-columns: repeat(8, 76px); gap: 8px; }
-  .art .art-palette.nums.many .art-sw.big { width: 76px; height: 76px; }
-  .art .art-palette.nums.many .art-sw.big b { width: 44px; height: 44px; font-size: 30px; line-height: 44px; }
+  .art .art-palette.nums.many { grid-template-columns: repeat(5, 88px); gap: 12px 16px; justify-content: center; }
 }
 @media (orientation: portrait) and (max-width: 700px), (max-width: 620px) {
   .art .art-palette { grid-template-columns: repeat(auto-fill, 64px); justify-content: center; }
   .art .art-palette.nums { grid-template-columns: repeat(auto-fill, 96px); justify-content: center; }
-  .art .art-palette.nums.many { grid-template-columns: repeat(auto-fill, 76px); justify-content: center; }
+  .art .art-palette.nums.many { grid-template-columns: repeat(auto-fill, 88px); justify-content: center; }
 }

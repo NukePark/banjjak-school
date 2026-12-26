@@ -1,6 +1,6 @@
 // 색칠 공부 데이터: 색깔·특별 물감·선 그림. 그림은 모두 이 앱을 위해 새로 그린 것(400×300).
 // 그림 한 장 = 칠하는 칸(regions, 앞의 칸 위에 뒤의 칸이 겹쳐 그려진다) + 칠하지 않는 선(ink: 눈·입 등).
-// 칸마다 숫자(1~6, 일곱 색 무지개 그림만 8까지)가 있고, key[숫자-1]이 "숫자대로" 놀이에서 그 숫자의 색이다.
+// 칸마다 숫자(1~6, 일곱 색 무지개 그림만 9까지)가 있고, key[숫자-1]이 "숫자대로" 놀이에서 그 숫자의 색이다.
 // 그림을 늘리려면 묶음 파일(art-pages-*.ts)에 한 장 그리고 → 아래 ART_GROUPS의 알맞은 주제에 id를 적고 → npm run assets:audio (이름을 읽어 주려면)
 
 /* ================= 색깔과 물감 ================= */
@@ -17,20 +17,27 @@ export interface Paint {
   def?: (id: string) => string;
 }
 
-/** 처음부터 있는 색 12가지 */
+/** 처음부터 있는 색 18가지. 특별 물감 12가지와 합쳐 30개가 색 단추 칸을 꽉 채운다(가로 화면 5개씩 6줄, 세로 화면 10개씩 3줄) — 늘리려면 art.css의 줄 수도 같이 */
 export const ART_COLORS: Paint[] = [
   { id: 'red', name: '빨강', en: 'red', cost: 0, hex: '#ff5a6e' },
   { id: 'orange', name: '주황', en: 'orange', cost: 0, hex: '#ff9a3d' },
   { id: 'yellow', name: '노랑', en: 'yellow', cost: 0, hex: '#ffd83d' },
   { id: 'lime', name: '연두', en: 'light green', cost: 0, hex: '#a8e063' },
   { id: 'green', name: '초록', en: 'green', cost: 0, hex: '#3fbf6f' },
+  { id: 'teal', name: '청록색', en: 'teal', cost: 0, hex: '#2bb8b0' },
   { id: 'sky', name: '하늘색', en: 'sky blue', cost: 0, hex: '#7fd6ff' },
   { id: 'blue', name: '파랑', en: 'blue', cost: 0, hex: '#4d86f0' },
+  { id: 'indigo', name: '남색', en: 'indigo', cost: 0, hex: '#3d4aa8' },
   { id: 'purple', name: '보라', en: 'purple', cost: 0, hex: '#a474f2' },
+  { id: 'lavender', name: '연보라', en: 'light purple', cost: 0, hex: '#d6c2ff' },
+  { id: 'magenta', name: '진분홍', en: 'hot pink', cost: 0, hex: '#ee4f9f' },
   { id: 'pink', name: '분홍', en: 'pink', cost: 0, hex: '#ff8fc7' },
   { id: 'peach', name: '살구색', en: 'peach', cost: 0, hex: '#ffd0a8' },
   { id: 'brown', name: '갈색', en: 'brown', cost: 0, hex: '#b9814f' },
+  // 흰색: 아직 안 칠한 칸(#fff)과 구별되게 아주 살짝 푸른빛
+  { id: 'white', name: '흰색', en: 'white', cost: 0, hex: '#eef0f8' },
   { id: 'gray', name: '회색', en: 'gray', cost: 0, hex: '#bcb7cc' },
+  { id: 'black', name: '검정', en: 'black', cost: 0, hex: '#4d4757' },
 ];
 
 const grad = (stops: [number, string][], x2 = 1, y2 = 1) => (id: string) =>
