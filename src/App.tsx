@@ -4,12 +4,14 @@ import { unlockAudio } from './core/audio';
 import { goHome, modal, route, type Route } from './ui/router';
 import { Toasts } from './ui/fx';
 import { PageMore } from './ui/scroll';
-import { IconGear, IconHome, StarIcon } from './ui/bits';
+import { IconGear, IconHome, Pic, StarIcon } from './ui/bits';
 import { trackUsage } from './core/usage';
+import { askWho, kidId, kidList, openParent, whoOpen } from './core/kids';
 import { Home } from './screens/Home';
 import { Closet } from './screens/Closet';
 import { FirstRun } from './screens/FirstRun';
-import { openParentGate } from './screens/Settings';
+import { openParentDialog, openParentGate } from './screens/Settings';
+import { Who } from './screens/Who';
 import { Village } from './village/Village';
 import { Room } from './village/Room';
 import { Garden } from './village/Garden';
@@ -61,6 +63,13 @@ function Screen() {
   }
 }
 
+/** 아이가 둘 이상이면 지금 아이의 얼굴: 누르면 "누가 놀까?" (놀이 중에는 잘못 눌러 끊기지 않게 별로 둔다) */
+function KidButton() {
+  const me = kidList().find((k) => k.id === kidId.value);
+  if (!me || kidList().length < 2 || route.value.name === 'play') return <span class="logo-star" aria-hidden="true"><StarIcon size={34} /></span>;
+  return <button class="ib kidbtn" aria-label="다른 아이로 바꾸기" onClick={() => void askWho()}><Pic id={me.face} size="sm" /></button>;
+}
+
 /** 화면이 바뀔 때마다 새로 떠오르게 하는 이름 */
 const screenKey = (r: Route) => (r.name === 'play' ? 'play' + r.nonce : r.name === 'world' ? 'world-' + r.world : r.name === 'place' ? 'place-' + r.place : r.name);
 
@@ -75,13 +84,17 @@ export function App() {
     return off;
   }, []);
 
+  // 부모 화면에서 다른 아이를 골라 다시 열었으면 부모 화면으로 이어서
+  useEffect(() => { if (openParent.value) { openParent.value = false; openParentDialog(true); } }, []);
+
+  if (whoOpen.value) return <Who />;
   if (!state.value.setupDone) return <FirstRun />;
   const name = state.value.profile.name;
   return (
     <>
       <header>
         <button class="ib" aria-label="처음 화면" onClick={goHome}><IconHome /></button>
-        <span class="logo-star" aria-hidden="true"><StarIcon size={34} /></span>
+        <KidButton />
         <h1>{name ? `${childName()}의 반짝 학교` : '반짝 학교'}</h1>
         <StarPill />
         <button class="ib quiet" aria-label="부모 설정" onClick={openParentGate}><IconGear /></button>

@@ -4,6 +4,7 @@ import { callName, counter } from '../core/korean';
 
 export const LINES = {
   hello: '안녕!',
+  whoPlays: '누가 놀까?',
   letsStudy: '오늘도 같이 공부하자!',
   starsForClothes: '별을 모으면 예쁜 옷을 살 수 있어!',
   welcomeNum: '숫자 나라에 온 걸 환영해!',

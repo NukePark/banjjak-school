@@ -7,12 +7,13 @@ import { randInt } from '../core/random';
 import { LINES } from '../content/lines';
 import { addStars, exportRecord, mutate, readRecordFile, replaceState, resetState, state, today, type State } from '../core/store';
 import { gotCount, LETTER_PAGES, stageOf } from '../core/letters';
+import { addKid, askWho, FACES, freeFace, kidId, kidList, MAX_KIDS, removeKid, viewKid } from '../core/kids';
 import { micStatus } from '../core/listen';
 import { applyUpdate, isStandalone, needRefresh, offlineReady } from '../core/pwa';
 import { flushUsage, limitToday, usedToday } from '../core/usage';
 import { mapKey } from '../games/map';
 import { curLevel, WORLD_IDS, worldDef } from '../games/worlds';
-import { Dialog } from '../ui/bits';
+import { Dialog, Pic } from '../ui/bits';
 import { IconChart, IconClock } from '../ui/icons';
 import { closeModal, goHome, openModal } from '../ui/router';
 import { toast } from '../ui/fx';
@@ -21,11 +22,17 @@ export function openParentGate() {
   openModal(<ParentGate />);
 }
 
+/** 부모 화면 열기. switched = 다른 아이를 보려고 다시 연 것 (닫으면 누가 놀지 다시 묻는다) */
+export function openParentDialog(switched = false) {
+  flushUsage();
+  openModal(<ParentDialog switched={switched} />);
+}
+
 function ParentGate() {
   const [[a, b]] = useState(() => [randInt(12, 29), randInt(13, 39)]);
   const [v, setV] = useState('');
   const ok = () => {
-    if (+v === a + b) { flushUsage(); openModal(<ParentDialog />); }
+    if (+v === a + b) openParentDialog();
     else setV('');
   };
   return (
@@ -41,18 +48,75 @@ function ParentGate() {
   );
 }
 
-function ParentDialog() {
+function ParentDialog({ switched }: { switched: boolean }) {
   const [tab, setTab] = useState<'report' | 'settings'>('report');
+  const [adding, setAdding] = useState(false);
+  const close = () => (switched ? void askWho() : closeModal());
+  const list = kidList();
   return (
-    <div class="ov" onClick={(e) => e.target === e.currentTarget && closeModal()}>
+    <div class="ov" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="dlg parent" role="dialog" aria-modal="true">
         <h3>부모 설정</h3>
+        <div class="kidrow">
+          {list.map((k) => (
+            <button key={k.id} class={`kidchip ${k.id === kidId.value ? 'on' : ''}`} aria-pressed={k.id === kidId.value} onClick={() => k.id !== kidId.value && void viewKid(k.id)}>
+              <Pic id={k.face} size="sm" />{k.name || '이름 없음'}
+            </button>
+          ))}
+          {list.length < MAX_KIDS && <button class={`kidchip add ${adding ? 'on' : ''}`} onClick={() => setAdding(!adding)}>＋ 아이 추가</button>}
+        </div>
+        {adding ? <AddKid cancel={() => setAdding(false)} /> : <>
+        {list.length > 1 && <p class="note">지금 보는 것은 <b>{list.find((k) => k.id === kidId.value)?.name || '이름 없는 아이'}</b>의 기록과 설정이에요. 다른 아이를 누르면 그 아이 것으로 바뀌어요.</p>}
         <div class="ptabs" role="tablist">
           <button class={`ptab ${tab === 'report' ? 'on' : ''}`} role="tab" aria-selected={tab === 'report'} onClick={() => setTab('report')}><IconChart /> 기록</button>
           <button class={`ptab ${tab === 'settings' ? 'on' : ''}`} role="tab" aria-selected={tab === 'settings'} onClick={() => setTab('settings')}><IconClock /> 설정</button>
         </div>
         {tab === 'report' ? <Report /> : <Settings />}
-        <button class="btn go" onClick={closeModal}>닫기</button>
+        <button class="btn go" onClick={close}>닫기</button>
+        </>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 아이 추가 ---------- */
+
+/** 동물 얼굴 고르기. 다른 아이가 쓰는 것은 고를 수 없다 */
+function FacePick({ value, pick }: { value: string; pick: (f: string) => void }) {
+  const used = kidList().map((k) => k.face).filter((f) => f !== value);
+  return (
+    <div class="faces" role="group" aria-label="동물 얼굴">
+      {FACES.map((f) => <button key={f} class={`facebtn ${f === value ? 'on' : ''}`} data-face={f} aria-pressed={f === value} disabled={used.includes(f)} onClick={() => pick(f)}><Pic id={f} size="md" /></button>)}
+    </div>
+  );
+}
+
+function AddKid({ cancel }: { cancel: () => void }) {
+  const [name, setName] = useState('');
+  const [writeName, setWriteName] = useState('');
+  const [face, setFace] = useState(freeFace);
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    setBusy(true);
+    try { await addKid({ name, writeName, face }); } catch { setBusy(false); toast('저장하지 못했어요. 다시 해 주세요'); }
+  };
+  return (
+    <div class="addkid">
+      <p class="note">새 아이는 별 5개로 처음부터 시작해요. 지금 아이의 별·친구·기록은 그대로 있어요. 이름은 이 기기 안에만 저장돼요.</p>
+      <label>새 아이를 부를 이름 (예: 지우, Emma)
+        <input class="inp" value={name} maxLength={16} onInput={(e) => setName(e.currentTarget.value)} />
+      </label>
+      {name.trim() && state.value.settings.voice === 'clips' && !canCallName(name.trim()) && (
+        <p class="note">이 이름은 앱 목소리에 아직 없어서, 목소리가 섞이지 않게 이름은 부르지 않아요. (화면에는 나와요)</p>
+      )}
+      <label>새 아이의 이름 쓰기 연습 글자 (비워 두면 부르는 이름)
+        <input class="inp" value={writeName} maxLength={4} onInput={(e) => setWriteName(e.currentTarget.value)} />
+      </label>
+      <div class="lbl">동물 얼굴 (글을 못 읽어도 자기 것을 알아보게, 아이가 직접 고르면 좋아요)</div>
+      <FacePick value={face} pick={setFace} />
+      <div class="row">
+        <button class="btn soft" onClick={cancel}>취소</button>
+        <button class="btn go" disabled={!name.trim() || busy} onClick={() => void add()}>이 아이 더하기</button>
       </div>
     </div>
   );
@@ -162,6 +226,9 @@ function Settings() {
   const set = (fn: (st: State) => void) => mutate(fn);
   const file = useRef<HTMLInputElement>(null);
   const [armed, setArmed] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const many = kidList().length > 1;
+  const me = s.profile.name || '이름 없는 아이';
   const [pending, setPending] = useState<State | null>(null);
 
   const onImport = async (f?: File) => {
@@ -184,7 +251,8 @@ function Settings() {
       <label>이름 쓰기 연습 글자 (성까지 쓰려면 성 포함, 최대 4글자)
         <input class="inp" value={s.profile.writeName} maxLength={4} onInput={(e) => set((st) => (st.profile.writeName = e.currentTarget.value.trim()))} />
       </label>
-      <label>시간 약속 (하루에 놀이하는 시간)
+      {many && <><div class="lbl">동물 얼굴 ("누가 놀까?" 화면에 나와요)</div><FacePick value={kidList().find((k) => k.id === kidId.value)!.face} pick={(f) => set((st) => (st.face = f))} /></>}
+      <label>시간 약속 (하루에 놀이하는 시간{many ? ', 아이마다 따로' : ''})
         <select class="inp" value={s.settings.dailyMin} onChange={(e) => set((st) => (st.settings.dailyMin = +e.currentTarget.value))}>
           <option value={0}>정하지 않음</option>
           {[15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m}분</option>)}
@@ -241,9 +309,10 @@ function Settings() {
       </div>
       {pending && (
         <div class="confirm">
-          <div>이 기록으로 바꿀까요? (별 {pending.stars}개, 놀이 {Object.values(pending.done).reduce((a, b) => a + b, 0)}번)<br />지금 기록은 사라져요.</div>
+          <div>이 기록으로 바꿀까요? (별 {pending.stars}개, 놀이 {Object.values(pending.done).reduce((a, b) => a + b, 0)}번)<br />{pending.profile.name && pending.profile.name !== s.profile.name ? <b>파일은 {pending.profile.name}의 기록이고, 지금은 {me}의 화면이에요. </b> : ''}바꾸면 {many ? me + '의 ' : ''}지금 기록은 사라져요.</div>
           <div class="row">
             <button class="btn soft" onClick={() => setPending(null)}>취소</button>
+            {kidList().length < MAX_KIDS && <button class="btn soft" onClick={() => void addKid({ ...pending.profile, face: freeFace() }, pending).catch(() => toast('저장하지 못했어요. 다시 해 주세요'))}>새 아이로 추가하기</button>}
             <button class="btn go" onClick={() => { replaceState(pending); setPending(null); toast('기록을 가져왔어요'); }}>바꾸기</button>
           </div>
         </div>
@@ -254,7 +323,8 @@ function Settings() {
           resetState();
           closeModal();
           goHome();
-        }}>{armed ? '정말 지울까요? 한 번 더 누르기' : '처음부터 (기록 지우기)'}</button>
+        }}>{armed ? '정말 지울까요? 한 번 더 누르기' : many ? `${me}: 처음부터 (기록 지우기)` : '처음부터 (기록 지우기)'}</button>
+        {many && <button class="btn soft danger" onClick={() => (leaving ? void removeKid() : setLeaving(true))}>{leaving ? `정말 ${me}의 기록을 모두 지우고 뺄까요? 한 번 더 누르기` : `${me}: 이 기기에서 빼기`}</button>}
       </div>
     </>
   );

@@ -201,6 +201,7 @@ test('놀이공원: 하늘 탑은 올라갔다가 제자리로 돌아와 끝난�
   await visit(page, 'park');
   await page.locator('[data-ride=tower]').click();
   const seat = page.locator('.ridescene .actor').last();
+  await expect(seat).toHaveAttribute('style', /translate/); // 자리가 잡힌 뒤에 잰다
   const top = async () => (await seat.boundingBox())!.y;
   const go = page.getByRole('button', { name: /출발/ });
   const start = await top();

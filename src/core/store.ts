@@ -1,6 +1,6 @@
 // 진행 기록 저장: 기기 안(IndexedDB)에만 저장한다. 아이 이름도 여기에만 있다.
 import { signal } from '@preact/signals';
-import { get, set } from 'idb-keyval';
+import { set } from 'idb-keyval';
 import type { CharId, Outfit } from '../characters';
 import { LEGACY } from '../characters/items';
 import { ENG_LEVEL_FROM_V1 } from '../content/sym';
@@ -31,6 +31,8 @@ export interface State {
   createdAt: string;
   setupDone: boolean;
   profile: { name: string; writeName: string };
+  /** 아이를 나타내는 동물 얼굴 그림 (아이가 둘 이상일 때 고르는 화면. 빈칸이면 순서대로) */
+  face: string;
   settings: Settings;
   stars: number;
   /** 지금까지 모은 별 (쓴 별 포함) */
@@ -157,7 +159,8 @@ export interface AdventureMap {
   rewarded: boolean;
 }
 
-const KEY = 'banjjak-state';
+/** 첫째 아이의 저장 자리. 둘째부터는 뒤에 id가 붙는다 (core/kids.ts) */
+export const STATE_KEY = 'banjjak-state';
 
 export function defaults(): State {
   return {
@@ -165,6 +168,7 @@ export function defaults(): State {
     createdAt: new Date().toISOString(),
     setupDone: false,
     profile: { name: '', writeName: '' },
+    face: '',
     settings: { rate: 0.9, micLv: 0, mic: true, writeLv: 0, unlockAll: false, voice: 'clips', sfx: true, dailyMin: 0, extra: { day: '', min: 0 } },
     stars: 5,
     earned: 0,
@@ -210,6 +214,7 @@ export function normalizeState(raw: unknown): State {
     ...eng,
     v: 2,
     profile: { ...d.profile, ...(o.profile ?? {}) },
+    face: typeof o.face === 'string' ? o.face : '',
     settings: { ...d.settings, ...(o.settings ?? {}) },
     eq: migrateEq(o.eq),
     hearts: { ...(o.hearts ?? {}) },
@@ -281,6 +286,19 @@ export const starBump = signal(0);
 
 // 바뀔 때마다 곧바로 저장한다 (앱을 바로 닫아도 남게). 같은 순간의 여러 변경은 한 번에.
 let queued = false;
+/** 지금 아이의 저장 자리 */
+let slot = STATE_KEY;
+/** 저장을 막았는가 (기록을 못 읽었거나, 막 지웠을 때) */
+let frozen = false;
+export const freeze = () => { frozen = true; };
+/** 기록을 읽지 못했는가 (처음 실행 화면이 새 기록을 만들지 않게) */
+export const loadFailed = signal(false);
+/** 다른 아이의 기록으로 바꿔 끼운다. 앞 아이의 것은 앞 아이의 자리에 먼저 저장한다 */
+export function openSlot(key: string, s: State) {
+  if (queued) void flush();
+  slot = key;
+  state.value = s;
+}
 function persistSoon() {
   if (queued) return;
   queued = true;
@@ -290,25 +308,18 @@ function persistSoon() {
   });
 }
 export async function flush() {
+  if (frozen) return;
   try {
-    await set(KEY, state.value);
+    await set(slot, state.value);
   } catch (e) {
     console.warn('저장 실패', e);
   }
 }
 
-export async function loadState() {
-  try {
-    state.value = normalizeState(await get(KEY));
-  } catch {
-    state.value = defaults();
-  }
+/** 기록을 읽은 뒤 한 번 (core/kids.ts) */
+export function startSaving() {
   // 저장소가 자동으로 지워지지 않게 요청 (홈 화면 앱은 대부분 허용됨)
-  try {
-    await navigator.storage?.persist?.();
-  } catch {
-    /* 무시 */
-  }
+  navigator.storage?.persist?.().catch(() => { /* 무시 */ });
   addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flush();
   });
@@ -366,8 +377,10 @@ export const childName = () => state.value.profile.name.trim() || '친구';
 
 /* ---------- 기록 내보내기 / 가져오기 ---------- */
 
+/** 아이마다 파일 이름이 다르게 이름을 넣는다 (파일 이름에 못 쓰는 글자는 뺀다) */
 export function exportFileName() {
-  return `banjjak-record-${today()}.json`;
+  const name = state.value.profile.name.trim().replace(/[^\p{L}\p{N}]+/gu, '');
+  return `banjjak-record-${name ? name + '-' : ''}${today()}.json`;
 }
 
 export async function exportRecord(): Promise<'shared' | 'downloaded'> {
@@ -404,12 +417,13 @@ export async function readRecordFile(f: File): Promise<State> {
 }
 
 export function replaceState(s: State) {
-  state.value = normalizeState(s);
+  const face = state.value.face;
+  state.value = normalizeState({ ...s, face: face || s.face });
   persistSoon();
 }
 
 export function resetState() {
-  const keepProfile = state.value.profile;
-  state.value = { ...defaults(), setupDone: true, profile: keepProfile };
+  const { profile, face } = state.value;
+  state.value = { ...defaults(), setupDone: true, profile, face };
   persistSoon();
 }

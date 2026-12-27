@@ -336,6 +336,27 @@ input[type='range'] { accent-color: var(--pink); height: 36px; }
 .frbox label { width: 100%; }
 .frbox .note { text-align: left; }
 
+/* ---------- 누가 놀까? (아이가 둘 이상일 때) ---------- */
+.who { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 30px; padding: calc(20px + var(--safe-t)) calc(20px + var(--safe-r)) calc(20px + var(--safe-b)) calc(20px + var(--safe-l)); }
+.who-title { display: flex; align-items: center; gap: 16px; } .who-title h2 { margin: 0; font-weight: 400; font-size: clamp(38px, 6vw, 54px); color: var(--purple-d); }
+.who-kids { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; max-width: 980px; }
+.who-kid { --c: #ffb3d6; --cd: #e58fb9; --cl: #ffe3f0; width: 280px; padding: 18px 16px 20px; border-radius: 44px; background: #fff; box-shadow: 0 0 0 6px var(--c), 0 14px 0 6px var(--cd), var(--sh-2); display: grid; justify-items: center; gap: 8px; transition: transform .12s var(--ease); animation: dlg-in .5s var(--spring) both; }
+.who-kid:active { transform: translateY(8px); }
+.who-kid.c1 { --c: #c9b2ff; --cd: #a48be8; --cl: #ece3ff; animation-delay: .08s; } .who-kid.c2 { --c: #a6dcff; --cd: #7fbfe8; --cl: #e2f4ff; animation-delay: .16s; } .who-kid.c3 { --c: #ffdf8a; --cd: #e8c05a; --cl: #fff5d6; } .who-kid.c4 { --c: #b3ebc4; --cd: #86cf9d; --cl: #e6faec; } .who-kid.c5 { --c: #ffc7ad; --cd: #eba080; --cl: #ffeee5; }
+.who-face { position: relative; width: 100%; aspect-ratio: 1.12; border-radius: 32px; background: linear-gradient(var(--cl), var(--c)); display: grid; place-items: center; overflow: hidden; }
+.who-face > .pic { width: 58%; height: auto; aspect-ratio: 1; margin-right: 24%; } .who-friend { position: absolute; right: 4%; bottom: -3%; width: 37%; } .who-friend svg.char { display: block; width: 100%; height: auto; }
+.who-kid b { font-weight: 400; font-size: 36px; color: var(--ink); line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-stars { display: inline-flex; align-items: center; gap: 5px; font-size: 24px; color: #7a4b00; background: var(--sun-l); border-radius: var(--r-full); padding: 3px 16px 3px 10px; }
+.who-kids.n4, .who-kids.n5, .who-kids.n6 { gap: 24px; } .n4 .who-kid, .n5 .who-kid, .n6 .who-kid { width: 214px; padding: 12px 12px 14px; border-radius: 36px; } .n4 .who-kid { width: 236px; } .n4 b, .n5 b, .n6 b { font-size: 28px; }
+.kidbtn .pic { width: 48px; height: 48px; }
+.kidrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.kidchip { display: inline-flex; align-items: center; gap: 8px; min-height: 60px; padding: 4px 18px 4px 10px; border-radius: 22px; background: #f6f2ff; color: var(--soft); font-size: 20px; max-width: 100%; }
+.kidchip.on { background: var(--pink-l); color: var(--ink); box-shadow: inset 0 0 0 3px var(--pink); } .kidchip.add { padding: 4px 18px; color: var(--purple-d); background: #fff; box-shadow: inset 0 0 0 3px var(--purple-l); } .kidchip.add.on { background: var(--purple-l); }
+.kidchip .pic { width: 44px; height: 44px; }
+.addkid { display: grid; gap: 14px; } .lbl { font-size: 19px; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.facebtn { min-height: 76px; border-radius: 22px; background: #f6f2ff; display: grid; place-items: center; } .facebtn .pic { width: 56px; height: 56px; } .facebtn.on { background: var(--pink-l); box-shadow: inset 0 0 0 4px var(--pink); } .facebtn:disabled { opacity: .28; }
+
 /* ================= 모험 지도 ================= */
 .advmap { position: relative; width: 100%; aspect-ratio: 1000 / 560; max-height: calc(100dvh - 300px); min-height: 360px; border-radius: var(--r-xl); overflow: hidden; box-shadow: 0 0 0 5px #fff, var(--sh-2); }
 .advmap.theme-sea { background: radial-gradient(circle at 20% 15%, #fff5 0 8%, transparent 9%), linear-gradient(#ffd8ee, #e2c9ff 55%, #b9a1f7); }

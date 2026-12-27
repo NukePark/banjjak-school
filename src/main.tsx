@@ -3,13 +3,13 @@ import './styles/theme.css';
 import './styles/app.css';
 import './styles/letters.css';
 import './styles/village.css';
-import { loadState } from './core/store';
+import { loadKids } from './core/kids';
 import { initPwa } from './core/pwa';
 import { preloadVoice } from './core/audio';
 import { loadPictures } from './ui/bits';
 import { App } from './App';
 
-await Promise.all([loadState(), loadPictures()]);
+await Promise.all([loadKids(), loadPictures()]);
 preloadVoice();
 render(<App />, document.getElementById('app')!);
 // 첫 장면을 스르르 걷어 낸다

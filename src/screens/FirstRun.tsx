@@ -1,6 +1,6 @@
 // 처음 실행: 부모님이 아이 이름을 넣는다 (기기 안에만 저장)
 import { useState } from 'preact/hooks';
-import { mutate } from '../core/store';
+import { loadFailed, mutate } from '../core/store';
 import { isStandalone } from '../core/pwa';
 import { StarIcon } from '../ui/bits';
 
@@ -13,6 +13,15 @@ export function FirstRun() {
       s.profile.writeName = writeName.trim();
       s.setupDone = true;
     });
+  if (loadFailed.value) return (
+    <div class="firstrun">
+      <div class="frbox">
+        <h2>잠깐만요!</h2>
+        <p class="sub">저장된 기록을 읽지 못했어요. 기록은 그대로 있으니, 아래 단추를 눌러 다시 열어 주세요.</p>
+        <button class="btn go big-btn" onClick={() => location.reload()}>다시 열기</button>
+      </div>
+    </div>
+  );
   return (
     <div class="firstrun">
       <div class="frbox">
