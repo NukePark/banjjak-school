@@ -169,6 +169,47 @@ test('놀이공원: 별을 넣어 다 지으면 입장료를 내고 타고, 별�
   await noOverflow(page);
 });
 
+test('놀이공원: 새 기구를 별 20개로 짓고, 새 기구 10가지가 모두 움직인다', async ({ page }) => {
+  const ids = ['teacup', 'bumper', 'sled', 'submarine', 'chairswing', 'octoride', 'flume', 'tower', 'unicart'];
+  await openWith(page, { stars: 40, park: Object.fromEntries(ids.map((id) => [id, 20])) });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await visit(page, 'park');
+  await noOverflow(page);
+  await page.locator('[data-ride=trampoline]').click();
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: '별 넣기' }).click();
+  expect(await stars(page)).toBe(20);
+  const go = page.getByRole('button', { name: /출발/ }), back = page.getByRole('button', { name: '뒤로' });
+  const places = () => page.locator('.ridescene .actor').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform));
+  for (const id of ['trampoline', ...ids]) {
+    if (id !== 'trampoline') { await back.click(); await page.locator(`[data-ride=${id}]`).click(); }
+    await noOverflow(page);
+    await go.click();
+    await page.waitForTimeout(700);
+    const a = await places();
+    await page.waitForTimeout(500);
+    const b = await places();
+    expect(b.filter((t, i) => t !== a[i]).length, id).toBeGreaterThan(0);
+    for (const t of b) expect(t, id).not.toMatch(/NaN|undefined|Infinity/);
+  }
+  expect(await stars(page)).toBe(5); // 입장료 1개 × 5, 2개 × 5
+  expect(errors).toEqual([]);
+});
+
+test('놀이공원: 하늘 탑은 올라갔다가 제자리로 돌아와 끝난다', async ({ page }) => {
+  await openWith(page, { stars: 5, park: { tower: 20 } });
+  await visit(page, 'park');
+  await page.locator('[data-ride=tower]').click();
+  const seat = page.locator('.ridescene .actor').last();
+  const top = async () => (await seat.boundingBox())!.y;
+  const go = page.getByRole('button', { name: /출발/ });
+  const start = await top();
+  await go.click();
+  await expect.poll(top, { timeout: 6000 }).toBeLessThan(start - 80);
+  await expect(go).toBeEnabled({ timeout: 15_000 });
+  expect(Math.abs((await top()) - start)).toBeLessThan(12);
+});
+
 test('놀이공원: "꺄아~!" 소리 파일 세 개가 앱에 들어 있다', async ({ page }) => {
   // 테스트용 WebKit에는 Web Audio가 없어 재생은 못 본다. 파일이 제대로 실려 있는지만 본다 (모양은 tests/unit/sfx.test.ts)
   await openWith(page, { stars: 5, park: { slide: 10 } });

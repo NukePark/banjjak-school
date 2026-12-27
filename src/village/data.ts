@@ -218,6 +218,7 @@ const TROPHIES: RoomItem[] = STICKER_PAGES.map((p) => ({ id: trophyId(p.id), nam
 export interface Ride { id: string; name: string; cost: number; fee: number; pic: string; seats: number }
 // 2026-12-25 부모 요청: 짓는 값을 크게 낮추고(모두 610 → 200), 대신 탈 때마다 별 1~2개를 낸다(별이 계속 쓰인다).
 // 값을 낮추기 전에 넣어 둔 별은 그대로 센다(새 값을 넘으면 다 지은 것).
+// 2026-12-27 부모 요청: 기구를 10가지 더해 20가지로. 새 기구는 모두 별 20개(그림은 rides-more.tsx). 이미 지은 기구의 값은 올리지 않는다(다시 덜 지은 것이 되므로).
 export const RIDES: Ride[] = [
   { id: 'slide', name: '미끄럼틀', cost: 10, fee: 1, pic: 'slide', seats: 3 },
   { id: 'swing', name: '그네', cost: 10, fee: 1, pic: 'd-swing', seats: 2 },
@@ -225,6 +226,16 @@ export const RIDES: Ride[] = [
   { id: 'train', name: '꼬마 기차', cost: 15, fee: 1, pic: 'train', seats: 4 },
   { id: 'balloon', name: '열기구', cost: 20, fee: 1, pic: 'd-hotair', seats: 2 },
   { id: 'ship', name: '흔들 배', cost: 20, fee: 1, pic: 'sailboat', seats: 4 },
+  { id: 'trampoline', name: '트램펄린', cost: 20, fee: 1, pic: 'd-trampoline', seats: 3 },
+  { id: 'teacup', name: '회전 찻잔', cost: 20, fee: 1, pic: 'd-teacup', seats: 5 },
+  { id: 'bumper', name: '범퍼카', cost: 20, fee: 1, pic: 'd-bumper', seats: 4 },
+  { id: 'sled', name: '눈썰매', cost: 20, fee: 1, pic: 'sled', seats: 3 },
+  { id: 'submarine', name: '잠수함', cost: 20, fee: 1, pic: 'd-submarine', seats: 3 },
+  { id: 'chairswing', name: '회전 그네', cost: 20, fee: 2, pic: 'd-chairswing', seats: 6 },
+  { id: 'octoride', name: '빙글빙글 문어', cost: 20, fee: 2, pic: 'd-octoride', seats: 6 },
+  { id: 'flume', name: '첨벙 통나무 배', cost: 20, fee: 2, pic: 'd-flume', seats: 3 },
+  { id: 'tower', name: '하늘 탑', cost: 20, fee: 2, pic: 'd-tower', seats: 4 },
+  { id: 'unicart', name: '유니콘 마차', cost: 20, fee: 2, pic: 'd-unicart', seats: 3 },
   { id: 'ferris', name: '대관람차', cost: 25, fee: 2, pic: 'ferris', seats: 8 },
   { id: 'rocket', name: '우주 로켓', cost: 25, fee: 2, pic: 'rocket', seats: 1 },
   { id: 'coaster', name: '롤러코스터', cost: 30, fee: 2, pic: 'rollercoaster', seats: 4 },

@@ -42,7 +42,7 @@ src/
   characters/  캐릭터와 꾸미기 아이템
   games/       세 나라 공통 틀(types·worlds·map), 숫자 놀이(num/), 한글·영어 놀이(sym/). 놀이 등록부: num/index.ts, sym/index.ts
   play/        놀이 화면 틀(kit.tsx), 나라 화면(world.tsx)·모험 지도·글자 도감(letterbook.tsx), 쓰기판과 획순(writing/)
-  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, music-data.ts. 색칠 그림은 art-pages.ts(주제별 묶음 목록)와 art-pages-*.ts(그림), 그리는 도구는 art-kit.ts
+  village/     친구 마을(방·정원·부엌·스티커북·놀이공원·동물 농장·색칠 공부·음악실·마음 단계). 물건 목록은 data.ts, farm-data.ts, music-data.ts. 색칠 그림은 art-pages.ts(주제별 묶음 목록)와 art-pages-*.ts(그림), 그리는 도구는 art-kit.ts. 놀이 기구 장면은 Park.tsx와 rides-more.tsx, 공통 도구는 ride-kit.tsx
   screens/     첫 화면, 옷장, 부모 화면(기록·설정), 처음 실행
   ui/          공통 부품: 그림·단추(bits), 아이콘(icons), 효과(fx), 넘기는 칸과 "더 있어요" 화살표(scroll)
   styles/      theme.css(색·모서리·그림자·움직임 값) + 화면별 모양

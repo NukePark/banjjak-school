@@ -12,12 +12,15 @@ import { goVillage } from '../ui/router';
 import { ScrollX } from '../ui/scroll';
 import { DRAWINGS } from './drawings';
 import { ArtFrame } from './art-view';
-import { dancesFor, heartLevel, roomItem, type RoomItem } from './data';
+import { dancesFor, heartLevel, roomItem, type Ride, type RoomItem } from './data';
 
 /** 직접 그린 그림 */
 export const Drawing = ({ id }: { id: string }) => (
   <svg class="item-svg" viewBox="0 0 100 100" aria-hidden="true" dangerouslySetInnerHTML={{ __html: DRAWINGS[id] }} />
 );
+
+/** 놀이 기구 그림 (직접 그린 것은 d-로 시작) */
+export const RidePic = ({ r }: { r: Ride }) => (r.pic.startsWith('d-') ? <span class="ridepic"><Drawing id={r.pic.slice(2)} /></span> : <Pic id={r.pic} size="lg" />);
 
 const Pedestal = () => (
   <svg class="item-svg pedestal" viewBox="0 0 100 100" aria-hidden="true">

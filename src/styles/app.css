@@ -137,6 +137,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 8px calc(18px + var(--safe-r)
 .stamps .day.on { background: linear-gradient(#ffe37a, #ffc533); color: #8a5a00; box-shadow: 0 3px 0 #e59a00; }
 .stamps .day.today { outline: 3px solid var(--pink); outline-offset: 2px; }
 .goal .pic-sm { width: 52px; height: 52px; flex: none; }
+.goal-ride { width: 52px; height: 52px; flex: none; } .goal-ride .pic, .goal-ride .ridepic { width: 100%; height: 100%; }
 .goal-char { width: 52px; height: 58px; flex: none; overflow: hidden; border-radius: 14px; }
 .goal-char svg.char { width: 100%; height: auto; }
 .goal-body { flex: 1; display: grid; gap: 5px; font-size: 17px; color: var(--soft); }

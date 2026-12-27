@@ -17,7 +17,7 @@ import { openMap } from '../play/world';
 import { closeModal, go, goWorld, openModal, type World } from '../ui/router';
 import { RIDES } from '../village/data';
 import { HeartGift } from '../village/hearts';
-import { talkLine, useDance } from '../village/parts';
+import { RidePic, talkLine, useDance } from '../village/parts';
 import { enterVillage, villageNews } from '../village/Village';
 
 const WORLD_FACE: Record<World, { big: string; cls: string }> = {
@@ -98,7 +98,7 @@ function Goal() {
   const ready = g.have >= g.cost;
   return (
     <button class={`goal ${ready ? 'ready' : ''}`} aria-label={`다음 목표 ${g.name}`} onClick={() => { sfx.pop(); g.to(); say(ready ? LINES.goalReady : LINES.goalSave); }}>
-      {friend ? <span class={`goal-char world-${friend.world}`}><CharacterView ch={friend.id} /></span> : <Pic id={ride!.pic.startsWith('d-') ? 'ferris' : ride!.pic} size="sm" />}
+      {friend ? <span class={`goal-char world-${friend.world}`}><CharacterView ch={friend.id} /></span> : <span class="goal-ride"><RidePic r={ride!} /></span>}
       <span class="goal-body">
         <b>{g.name} <StarIcon size={20} /> {Math.min(g.have, g.cost)} / {g.cost}</b>
         <span class="meter"><i style={`width:${Math.min(100, (g.have / g.cost) * 100)}%`} /></span>

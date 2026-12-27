@@ -4,6 +4,9 @@ import { CHARACTERS } from '../../src/characters';
 import { BODIES } from '../../src/characters/draw';
 import { ACCESSORIES, COLORS, FOODS } from '../../src/characters/items';
 import { ALL_ROOM_ITEMS, FLOORS, INGREDIENTS, PAY_STEP, RECIPES, RIDES, SEEDS, STICKER_PAGES, WALLS, heartLevel, ingredientById, recipesOpen, roomItem, trophyId } from '../../src/village/data';
+import { DRAWINGS } from '../../src/village/drawings';
+import { track } from '../../src/village/ride-kit';
+import { MORE_RIDES, YELL } from '../../src/village/rides-more';
 
 describe('옛 기록 옮기기', () => {
   it('v1에서 산 아이템과 입은 것이 새 아이템으로 옮겨진다', () => {
@@ -59,6 +62,27 @@ describe('친구 마을 데이터', () => {
       expect([1, 2], r.id).toContain(r.fee);
     }
     expect([...RIDES].sort((a, b) => a.cost - b.cost || a.fee - b.fee).map((r) => r.id)).toEqual(RIDES.map((r) => r.id)); // 싼 것부터
+  });
+  it('놀이 기구가 20가지이고, 2026-12-27에 더한 10가지는 모두 별 20개 (그림과 장면이 다 있다)', () => {
+    expect(RIDES).toHaveLength(20);
+    const more = Object.keys(MORE_RIDES);
+    expect(more).toHaveLength(10);
+    for (const id of more) expect(RIDES.find((r) => r.id === id)?.cost, id).toBe(20);
+    // 예전 기구의 값이 오르면 이미 지은 것이 다시 덜 지은 것이 된다
+    const old = { slide: 10, swing: 10, carousel: 15, train: 15, balloon: 20, ship: 20, ferris: 25, rocket: 25, coaster: 30, fireworks: 30 };
+    for (const [id, cost] of Object.entries(old)) expect(RIDES.find((r) => r.id === id)!.cost, id).toBeLessThanOrEqual(cost);
+    for (const r of RIDES) if (r.pic.startsWith('d-')) expect(DRAWINGS[r.pic.slice(2)], r.id).toBeTruthy();
+  });
+  it('놀이 기구: "꺄아~!"(1.6초까지)와 말이 겹치지 않고, 11초 안에 끝난다', () => {
+    for (const [id, y] of Object.entries(YELL)) {
+      expect(MORE_RIDES, id).toHaveProperty(id);
+      for (const ms of y.squeal) { expect(ms + 1600 <= y.say || ms >= y.say + 2000, `${id} ${ms}`).toBe(true); expect(ms + 1600, id).toBeLessThanOrEqual(11000); }
+    }
+  });
+  it('시각표(track): 적은 때에 적은 값, 사이에서는 넘치지 않는다', () => {
+    const f = track([[0, 0], [1, 0], [3, 10], [4, 10], [5, 2]]);
+    expect([-1, 0, 1, 3, 4, 5, 9].map(f)).toEqual([0, 0, 0, 10, 10, 2, 2]);
+    for (let t = 0; t <= 5; t += 0.05) { expect(f(t)).toBeGreaterThanOrEqual(-1e-9); expect(f(t)).toBeLessThanOrEqual(10 + 1e-9); }
   });
   it('마음 단계', () => {
     expect([0, 4, 5, 15, 274, 275, 999].map(heartLevel)).toEqual([0, 0, 1, 2, 9, 10, 10]);

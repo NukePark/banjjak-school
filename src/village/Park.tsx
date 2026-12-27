@@ -1,19 +1,18 @@
 // 놀이공원: 별을 다섯 개씩 넣어 놀이 기구를 짓고, 다 지으면 탈 때마다 별(입장료)을 내고 친구들을 태운다
-import type { ComponentChildren, VNode } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { hushSqueals, preloadSqueals, say, sfx } from '../core/audio';
 import { sino } from '../core/korean';
 import { mutate, state } from '../core/store';
 import { LINES } from '../content/lines';
 import { Pic, StarIcon } from '../ui/bits';
-import { CharacterView } from '../ui/CharacterView';
 import { notEnough } from '../ui/shop';
 import { confetti } from '../ui/fx';
 import { PAY_STEP, RIDES, rideById, type Ride } from './data';
-import { Drawing, PlaceTitle, myFriends } from './parts';
+import { PlaceTitle, RidePic, myFriends } from './parts';
+import { Cart, Hills, Rider, TAU, WAGON, pathWalker, scatter, type Actor, type Scene } from './ride-kit';
+import { MORE_RIDES, YELL } from './rides-more';
 
 const built = (r: Ride) => (state.value.park[r.id] ?? 0) >= r.cost;
-const RidePic = ({ r }: { r: Ride }) => (r.pic.startsWith('d-') ? <span class="ridepic"><Drawing id={r.pic.slice(2)} /></span> : <Pic id={r.pic} size="lg" />);
 
 export function Park() {
   const s = state.value;
@@ -74,13 +73,11 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
       later(6200, () => say(LINES.whee2));
     } else {
       say(LINES.rideGo);
-      // 타는 동안 "꺄아~!" 소리가 네 번 난다 (가장 긴 소리가 1.6초라, 말과 겹치지 않게 사이를 둔다)
-      const k = Math.floor(Math.random() * 3);
-      later(2200, () => sfx.squeal(k));
-      later(4000, () => sfx.squeal(k + 1));
-      later(5900, () => say([LINES.whee, LINES.whee2, LINES.whee3][k]));
-      later(7900, () => sfx.squeal(k + 2));
-      later(9400, () => sfx.squeal(k));
+      // 타는 동안 "꺄아~!" 소리가 네 번 난다 (가장 긴 소리가 1.6초라, 말과 겹치지 않게 사이를 둔다).
+      // 떨어지는 때가 정해진 기구는 그때 맞춰 난다(YELL)
+      const k = Math.floor(Math.random() * 3), yell = YELL[r.id] ?? { squeal: [2200, 4000, 7900, 9400], say: 5900 };
+      yell.squeal.forEach((ms, i) => later(ms, () => sfx.squeal(k + i)));
+      later(yell.say, () => say([LINES.whee, LINES.whee2, LINES.whee3][k]));
     }
     later(11000, () => setRun(false));
   };
@@ -115,33 +112,8 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
 }
 
 /* ---------------- 놀이 기구 장면 (800×500) ----------------
-   움직이는 것(친구·칸)은 배우(Actor)로 두고, 매 프레임 자리만 바꾼다. */
+   도구는 ride-kit.tsx, 2026-12-27에 더한 기구 10가지는 rides-more.tsx */
 
-interface Pose { x: number; y: number; r?: number; s?: number; z?: number; o?: number }
-interface Actor { key: string; w: number; h: number; node: VNode; anchor?: 'bottom' | 'top' | 'center'; pose: (c: number, k: number) => Pose }
-interface Scene { bg: string; back?: ComponentChildren; front?: ComponentChildren; actors: Actor[]; idle?: number }
-
-const Rider = ({ ch }: { ch: string }) => <CharacterView ch={ch} outfit={state.value.eq[ch]} />;
-const TAU = Math.PI * 2;
-
-/** SVG 길을 따라가는 점. u = 0~1 (길 전체), 접선 각도도 돌려준다 */
-function pathWalker(d: string) {
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', d);
-  const L = p.getTotalLength();
-  const at = (u: number) => p.getPointAtLength((((u % 1) + 1) % 1) * L);
-  return (u: number) => {
-    const a = at(u), b = at(u + 4 / L);
-    return { x: a.x, y: a.y, r: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
-  };
-}
-
-const Hills = () => (
-  <>
-    <circle cx="700" cy="80" r="42" fill="#ffe27a" /><g fill="#fff" opacity=".9"><ellipse cx="150" cy="80" rx="60" ry="20" /><circle cx="135" cy="68" r="24" /><circle cx="168" cy="64" r="28" /><ellipse cx="520" cy="60" rx="48" ry="16" /><circle cx="512" cy="50" r="20" /></g>
-    <path d="M0 360Q200 270 420 350T800 330V500H0Z" fill="#c4ebb0" /><path d="M0 420Q260 370 520 420T800 405V500H0Z" fill="#a5dd95" />
-  </>
-);
 /** 타는 열기구: 친구들이 잘 보이게 풍선과 바구니 사이를 띄운다 */
 const BigBalloon = () => (
   <svg viewBox="0 0 100 135" aria-hidden="true">
@@ -150,15 +122,8 @@ const BigBalloon = () => (
     <path d="M26 108H74L70 128Q69 131 66 131H34Q31 131 30 128Z" fill="#d99a5b" /><path d="M27 114H73M29 121H71" stroke="#b87840" stroke-width="1.6" /><rect x="24" y="106" width="52" height="5" rx="2.5" fill="#b87840" />
   </svg>
 );
-/** 고르게 흩어진 별자리 (줄지어 보이지 않게) */
-const scatter = (i: number) => ({ x: (0.5 + i * 0.7548776662) % 1, y: (0.5 + i * 0.569840291) % 1 });
-const WAGON = ['#ff8fc7', '#b48cff', '#7fc4ff', '#ffc85c'];
-const Cart = ({ ch, c }: { ch: string; c: string }) => (
-  <span class="cart"><Rider ch={ch} />
-    <svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 6H96L90 46Q89 50 84 50H16Q11 50 10 46Z" fill={c} /><path d="M4 6H96L95 16H5Z" fill="#fff" opacity=".7" /><circle cx="28" cy="50" r="9" fill="#5a4a8a" /><circle cx="72" cy="50" r="9" fill="#5a4a8a" /><circle cx="28" cy="50" r="3.5" fill="#fff" /><circle cx="72" cy="50" r="3.5" fill="#fff" /></svg></span>
-);
-
 function buildScene(id: string, riders: string[]): Scene {
+  if (MORE_RIDES[id]) return MORE_RIDES[id](riders);
   const n = riders.length;
   switch (id) {
     case 'slide': {
@@ -274,7 +239,7 @@ function ActorScene({ id, riders, run }: { id: string; riders: string[]; run: bo
   running.current = run;
   const scene = useMemo(() => buildScene(id, riders), []);
   useEffect(() => {
-    let raf = 0, last = performance.now(), clock = 1.5, k = 0;
+    let raf = 0, last = performance.now(), clock = 1.5, k = 0, from = 0;
     const idle = scene.idle ?? 1;
     const tick = (t: number) => {
       const dt = Math.min(0.05, (t - last) / 1000);
@@ -282,15 +247,19 @@ function ActorScene({ id, riders, run }: { id: string; riders: string[]; run: bo
       // 출발·멈춤은 부드럽게
       k += ((running.current ? 1 : 0) - k) * Math.min(1, dt * 1.6);
       clock += dt * (idle + (1.5 - idle) * k);
+      // 출발하고 지난 초 (쉬는 중에는 0)
+      from = running.current ? from || t : 0;
+      const ride = from ? (t - from) / 1000 : 0;
+      scene.step?.(dt, k, ride);
       const el = box.current;
       if (el) {
         const f = el.clientWidth / 800;
         scene.actors.forEach((a, i) => {
           const d = els.current[i];
           if (!d) return;
-          const p = a.pose(clock, k);
+          const p = a.pose(clock, k, ride);
           const oy = a.anchor === 'top' ? 0 : a.anchor === 'center' ? 50 : 100;
-          d.style.transform = `translate(${(p.x * f).toFixed(1)}px,${(p.y * f).toFixed(1)}px) translate(-50%,-${oy}%) rotate(${(p.r ?? 0).toFixed(1)}deg) scale(${(p.s ?? 1).toFixed(3)})`;
+          d.style.transform = `translate(${(p.x * f).toFixed(1)}px,${(p.y * f).toFixed(1)}px) translate(-50%,-${oy}%) rotate(${(p.r ?? 0).toFixed(1)}deg) scale(${((p.s ?? 1) * (p.sx ?? 1)).toFixed(3)},${((p.s ?? 1) * (p.sy ?? 1)).toFixed(3)})`;
           d.style.zIndex = String(p.z ?? 5);
           if (p.o != null) d.style.opacity = String(p.o);
         });
