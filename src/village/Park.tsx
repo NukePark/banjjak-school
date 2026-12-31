@@ -10,6 +10,7 @@ import { confetti } from '../ui/fx';
 import { PAY_STEP, RIDES, rideById, type Ride } from './data';
 import { PlaceTitle, RidePic, myFriends } from './parts';
 import { Cart, Hills, Rider, TAU, WAGON, pathWalker, scatter, type Actor, type Scene } from './ride-kit';
+import { FUN_RIDES } from './rides-fun';
 import { MORE_RIDES, YELL } from './rides-more';
 
 const built = (r: Ride) => (state.value.park[r.id] ?? 0) >= r.cost;
@@ -112,7 +113,7 @@ function RideView({ r, back }: { r: Ride; back: () => void }) {
 }
 
 /* ---------------- 놀이 기구 장면 (800×500) ----------------
-   도구는 ride-kit.tsx, 2026-12-27에 더한 기구 10가지는 rides-more.tsx */
+   도구는 ride-kit.tsx, 2026-12-27에 더한 기구 10가지는 rides-more.tsx, 2026-12-31에 더한 10가지는 rides-fun.tsx */
 
 /** 타는 열기구: 친구들이 잘 보이게 풍선과 바구니 사이를 띄운다 */
 const BigBalloon = () => (
@@ -123,7 +124,8 @@ const BigBalloon = () => (
   </svg>
 );
 function buildScene(id: string, riders: string[]): Scene {
-  if (MORE_RIDES[id]) return MORE_RIDES[id](riders);
+  const more = MORE_RIDES[id] ?? FUN_RIDES[id];
+  if (more) return more(riders);
   const n = riders.length;
   switch (id) {
     case 'slide': {

@@ -6,6 +6,7 @@ import { ACCESSORIES, COLORS, FOODS } from '../../src/characters/items';
 import { ALL_ROOM_ITEMS, FLOORS, INGREDIENTS, PAY_STEP, RECIPES, RIDES, SEEDS, STICKER_PAGES, WALLS, heartLevel, ingredientById, recipesOpen, roomItem, trophyId } from '../../src/village/data';
 import { DRAWINGS } from '../../src/village/drawings';
 import { track } from '../../src/village/ride-kit';
+import { FUN_RIDES } from '../../src/village/rides-fun';
 import { MORE_RIDES, YELL } from '../../src/village/rides-more';
 
 describe('옛 기록 옮기기', () => {
@@ -63,10 +64,10 @@ describe('친구 마을 데이터', () => {
     }
     expect([...RIDES].sort((a, b) => a.cost - b.cost || a.fee - b.fee).map((r) => r.id)).toEqual(RIDES.map((r) => r.id)); // 싼 것부터
   });
-  it('놀이 기구가 20가지이고, 2026-12-27에 더한 10가지는 모두 별 20개 (그림과 장면이 다 있다)', () => {
-    expect(RIDES).toHaveLength(20);
-    const more = Object.keys(MORE_RIDES);
-    expect(more).toHaveLength(10);
+  it('놀이 기구가 30가지이고, 2026-12-27과 12-31에 더한 20가지는 모두 별 20개 (그림과 장면이 다 있다)', () => {
+    expect(RIDES).toHaveLength(30);
+    const more = [...Object.keys(MORE_RIDES), ...Object.keys(FUN_RIDES)];
+    expect(more).toHaveLength(20);
     for (const id of more) expect(RIDES.find((r) => r.id === id)?.cost, id).toBe(20);
     // 예전 기구의 값이 오르면 이미 지은 것이 다시 덜 지은 것이 된다
     const old = { slide: 10, swing: 10, carousel: 15, train: 15, balloon: 20, ship: 20, ferris: 25, rocket: 25, coaster: 30, fireworks: 30 };
@@ -77,6 +78,35 @@ describe('친구 마을 데이터', () => {
     for (const [id, y] of Object.entries(YELL)) {
       expect(MORE_RIDES, id).toHaveProperty(id);
       for (const ms of y.squeal) { expect(ms + 1600 <= y.say || ms >= y.say + 2000, `${id} ${ms}`).toBe(true); expect(ms + 1600, id).toBeLessThanOrEqual(11000); }
+    }
+  });
+  it('새 놀이 기구 장면: 친구가 몇 명이든 자리가 깨지지 않고, 타는 동안 친구가 화면 안에 있다', () => {
+    const friends = ['mermaid', 'unicorn', 'fairy', 'princess', 'bunny', 'dragon'];
+    for (const [id, build] of Object.entries(FUN_RIDES)) {
+      const seats = RIDES.find((r) => r.id === id)!.seats;
+      for (let n = 0; n <= seats; n++) {
+        const riders = friends.slice(0, n), scene = build(riders);
+        expect(new Set(scene.actors.map((a) => a.key)).size, id).toBe(scene.actors.length);
+        let clock = 1.5, k = 0;
+        // 2초 쉬다가 11초 타고, 다시 2초 쉰다 (Park.tsx의 시계와 같게)
+        for (let f = 0; f < 15 * 30; f++) {
+          const at = f / 30, run = at >= 2 && at < 13, t = run ? at - 2 : 0;
+          k += ((run ? 1 : 0) - k) * (1.6 / 30);
+          clock += ((scene.idle ?? 1) + (1.5 - (scene.idle ?? 1)) * k) / 30;
+          scene.step?.(1 / 30, k, t);
+          for (const a of scene.actors) {
+            const p = a.pose(clock, k, t);
+            for (const v of [p.x, p.y, p.r ?? 0, p.s ?? 1, p.sx ?? 1, p.sy ?? 1, p.o ?? 1, p.z ?? 5]) if (!Number.isFinite(v)) throw new Error(`${id} ${a.key} ${n}명: 자리가 깨짐`);
+            // 앞에 놓인 것이 단추나 장면 틀을 넘지 않게 (장면의 앞 그림이 200)
+            if ((p.z ?? 5) >= 200) throw new Error(`${id} ${a.key}: 앞뒤 순서 ${p.z}`);
+            if (!riders.includes(a.key)) continue;
+            // 친구 그림의 가운데가 화면 안에
+            const lift = a.anchor === 'center' ? 0 : a.anchor === 'top' ? a.h / 2 : -a.h / 2, r = ((p.r ?? 0) * Math.PI) / 180;
+            const x = p.x - Math.sin(r) * lift, y = p.y + Math.cos(r) * lift;
+            if (x < 40 || x > 760 || y < 40 || y > 480) throw new Error(`${id} ${a.key} ${n}명 ${at.toFixed(1)}초: 화면 밖 (${x.toFixed()}, ${y.toFixed()})`);
+          }
+        }
+      }
     }
   });
   it('시각표(track): 적은 때에 적은 값, 사이에서는 넘치지 않는다', () => {

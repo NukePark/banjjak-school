@@ -71,3 +71,17 @@ export const Cart = ({ ch, c }: { ch: string; c: string }) => (
   <span class="cart"><Rider ch={ch} />
     <svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 6H96L90 46Q89 50 84 50H16Q11 50 10 46Z" fill={c} /><path d="M4 6H96L95 16H5Z" fill="#fff" opacity=".7" /><circle cx="28" cy="50" r="9" fill="#5a4a8a" /><circle cx="72" cy="50" r="9" fill="#5a4a8a" /><circle cx="28" cy="50" r="3.5" fill="#fff" /><circle cx="72" cy="50" r="3.5" fill="#fff" /></svg></span>
 );
+/** 무지개 색 */
+export const BOW = ['#ff7fa8', '#ffb35c', '#ffe066', '#7ddc94', '#6fc6ff', '#b48cff'];
+export const deg = (rad: number) => (rad * 180) / Math.PI;
+export const mod = (a: number, b: number) => ((a % b) + b) % b;
+/** 꽃줄 (놀이공원 위쪽 장식) */
+export const Bunting = ({ y = 18 }: { y?: number }) => (
+  <>
+    <path d={`M-10 ${y}Q200 ${y + 46} 400 ${y + 8}T810 ${y}`} stroke="#fff" stroke-width="4" fill="none" />
+    {Array.from({ length: 15 }, (_, i) => {
+      const x = 14 + i * 54, dip = x < 400 ? Math.sin((x / 400) * Math.PI) * 24 + (x / 400) * 8 : 8 - Math.sin(((x - 400) / 400) * Math.PI) * 18;
+      return <path key={i} d={`M${x - 16} ${y + dip}h32l-16 30Z`} fill={WAGON[i % 4]} />;
+    })}
+  </>
+);

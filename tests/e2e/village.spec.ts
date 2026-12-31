@@ -187,14 +187,39 @@ test('놀이공원: 새 기구를 별 20개로 짓고, 새 기구 10가지가 �
     await go.click();
     await page.waitForTimeout(700);
     const a = await places();
-    await page.waitForTimeout(500);
-    const b = await places();
-    expect(b.filter((t, i) => t !== a[i]).length, id).toBeGreaterThan(0);
-    for (const t of b) expect(t, id).not.toMatch(/NaN|undefined|Infinity/);
+    // 컴퓨터가 바쁘면 0.5초 동안 한 번도 안 그려질 수 있어, 움직일 때까지 기다린다
+    await expect.poll(async () => (await places()).filter((t, i) => t !== a[i]).length, { message: id }).toBeGreaterThan(0);
+    for (const t of await places()) expect(t, id).not.toMatch(/NaN|undefined|Infinity/);
   }
   expect(await stars(page)).toBe(5); // 입장료 1개 × 5, 2개 × 5
   expect(errors).toEqual([]);
 });
+
+// 한 테스트가 길어지지 않게 다섯 가지씩 (서로 상관없으니 동시에 돈다)
+for (const [ids, left] of [[['seesaw', 'ballpit', 'swanboat', 'frogride', 'dino'], 15], [['carpet', 'whalespout', 'disco', 'loopring', 'planes'], 10]] as [string[], number][]) {
+  test(`놀이공원: 기구 30가지 가운데 ${ids.join('·')} 타기`, async ({ page }) => {
+    await openWith(page, { stars: 20, own: ['mermaid', 'unicorn', 'cat', 'whale'], park: Object.fromEntries(ids.map((id) => [id, 20])) });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await visit(page, 'park');
+    await expect(page.locator('.ridecard')).toHaveCount(30);
+    await noOverflow(page);
+    const go = page.getByRole('button', { name: /출발/ }), back = page.getByRole('button', { name: '뒤로' });
+    const places = () => page.locator('.ridescene .actor').evaluateAll((l) => l.map((e) => (e as HTMLElement).style.transform));
+    for (const id of ids) {
+      await page.locator(`[data-ride=${id}]`).click();
+      await noOverflow(page);
+      await go.click();
+      await page.waitForTimeout(700);
+      const a = await places();
+      await expect.poll(async () => (await places()).filter((t, i) => t !== a[i]).length, { message: id }).toBeGreaterThan(1);
+      for (const t of await places()) expect(t, id).not.toMatch(/NaN|undefined|Infinity/);
+      await back.click();
+    }
+    expect(await stars(page)).toBe(left); // 입장료 1개씩 다섯 번, 2개씩 다섯 번
+    expect(errors).toEqual([]);
+  });
+}
 
 test('놀이공원: 하늘 탑은 올라갔다가 제자리로 돌아와 끝난다', async ({ page }) => {
   await openWith(page, { stars: 5, park: { tower: 20 } });

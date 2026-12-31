@@ -1,21 +1,8 @@
-// 놀이공원 새 기구 10가지의 장면 (800×500). 도구와 규칙은 ride-kit.tsx, 이름·값은 data.ts의 RIDES.
+// 2026-12-27에 더한 놀이 기구 10가지의 장면 (800×500). 2026-12-31에 더한 것은 rides-fun.tsx. 도구와 규칙은 ride-kit.tsx, 이름·값은 data.ts의 RIDES.
 // 그림은 모두 이 앱을 위해 새로 그린 것 (동물·과일 같은 작은 그림만 낱말 그림을 쓴다).
 import { sfx } from '../core/audio';
 import { Pic } from '../ui/bits';
-import { Art, Face, Hills, Pal, Part, Rider, TAU, WAGON, pathWalker, scatter, track, type Actor, type Scene } from './ride-kit';
-
-const deg = (rad: number) => (rad * 180) / Math.PI;
-const mod = (a: number, b: number) => ((a % b) + b) % b;
-/** 꽃줄 (놀이공원 위쪽 장식) */
-const Bunting = ({ y = 18 }: { y?: number }) => (
-  <>
-    <path d={`M-10 ${y}Q200 ${y + 46} 400 ${y + 8}T810 ${y}`} stroke="#fff" stroke-width="4" fill="none" />
-    {Array.from({ length: 15 }, (_, i) => {
-      const x = 14 + i * 54, dip = x < 400 ? Math.sin((x / 400) * Math.PI) * 24 + (x / 400) * 8 : 8 - Math.sin(((x - 400) / 400) * Math.PI) * 18;
-      return <path key={i} d={`M${x - 16} ${y + dip}h32l-16 30Z`} fill={WAGON[i % 4]} />;
-    })}
-  </>
-);
+import { Art, BOW, Bunting, Face, Hills, Pal, Part, Rider, TAU, WAGON, deg, mod, pathWalker, scatter, track, type Actor, type Scene } from './ride-kit';
 
 /* ---------- 트램펄린: 콩콩 뛰다가 한 바퀴 돌기 ---------- */
 function trampoline(riders: string[]): Scene {
@@ -291,7 +278,6 @@ function tower(riders: string[]): Scene {
 }
 
 /* ---------- 유니콘 마차: 무지개 길을 다그닥다그닥 ---------- */
-const BOW = ['#ff7fa8', '#ffb35c', '#ffe066', '#7ddc94', '#6fc6ff', '#b48cff'];
 function unicart(riders: string[]): Scene {
   let run = 0;
   const wave = (x: number) => 14 * Math.sin((x / 800) * TAU);
